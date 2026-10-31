@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import Placeholder from './pages/Placeholder'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
+import Activities from './pages/Activities'
 
 export default function App() {
   return (
@@ -20,7 +21,7 @@ export default function App() {
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/activities" element={<Placeholder title="Aktivite Takibi" />} />
+        <Route path="/activities" element={<Activities />} />
         <Route path="/meals" element={<Placeholder title="Beslenme Günlüğü" />} />
         <Route path="/goals" element={<Placeholder title="Hedefler" />} />
         <Route path="/progress" element={<Placeholder title="İlerleme Raporları" />} />

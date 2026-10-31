@@ -98,3 +98,49 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .nav-user { display: flex; align-items: center; gap: 12px; font-size: 14px; }
 .btn-small { margin: 0; padding: 7px 14px; font-size: 14px; }
 .content { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+select, textarea {
+  padding: 11px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  background: #fff;
+  width: 100%;
+}
+select:focus, textarea:focus { border-color: #10b981; }
+select.invalid { border-color: #ef4444; background: #fef2f2; }
+input { width: 100%; }
+
+.card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin: 16px 0;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+}
+.card h2 { margin: 0 0 8px; font-size: 18px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 16px; }
+.form-grid > div { display: flex; flex-direction: column; }
+.btn-row { display: flex; gap: 10px; margin-top: 16px; }
+.btn-row .btn-small { margin-top: 0; }
+.btn-secondary { background: #e2e8f0; color: #0f172a; }
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-danger { background: #ef4444; }
+.btn-danger:hover { background: #dc2626; }
+.list-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.filter-select { width: auto; min-width: 160px; }
+.stats { display: flex; gap: 16px; margin: 12px 0; flex-wrap: wrap; }
+.stats div { flex: 1; min-width: 110px; background: #f0fdf4; padding: 12px; border-radius: 10px; text-align: center; }
+.stats b { display: block; font-size: 22px; color: #047857; }
+.stats span { font-size: 13px; color: #64748b; }
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th { text-align: left; padding: 10px 8px; border-bottom: 2px solid #e2e8f0; color: #64748b; }
+.table td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; }
+.actions { display: flex; gap: 6px; white-space: nowrap; }
+.empty { color: #64748b; text-align: center; padding: 20px; }
+.badge { margin-left: 8px; font-size: 12px; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px; }
