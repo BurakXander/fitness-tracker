@@ -144,3 +144,6 @@ input { width: 100%; }
 .actions { display: flex; gap: 6px; white-space: nowrap; }
 .empty { color: #64748b; text-align: center; padding: 20px; }
 .badge { margin-left: 8px; font-size: 12px; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px; }
+
+.alert-warning { background: #fef3c7; color: #92400e; margin-top: 12px; }
+.preset-row { display: flex; flex-direction: column; margin-bottom: 4px; }
