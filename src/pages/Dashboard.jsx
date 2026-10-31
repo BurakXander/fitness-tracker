@@ -1,13 +1,12 @@
 import { useAuth } from '../context/AuthContext'
 
 export default function Dashboard() {
-  const { profile, isAdmin, signOut } = useAuth()
+  const { profile, isAdmin } = useAuth()
 
   return (
-    <div className="center-screen">
+    <div>
       <h1>Hoş geldin, {profile?.full_name || 'Kullanıcı'} 👋</h1>
       <p>Rolün: <b>{isAdmin ? 'Admin' : 'Kullanıcı'}</b></p>
-      <button onClick={signOut}>Çıkış Yap</button>
     </div>
   )
 }

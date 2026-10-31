@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import Placeholder from './pages/Placeholder'
+import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -9,14 +11,30 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+
       <Route
-        path="/dashboard"
         element={
           <ProtectedRoute>
-            <Dashboard />
+            <Layout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/activities" element={<Placeholder title="Aktivite Takibi" />} />
+        <Route path="/meals" element={<Placeholder title="Beslenme Günlüğü" />} />
+        <Route path="/goals" element={<Placeholder title="Hedefler" />} />
+        <Route path="/progress" element={<Placeholder title="İlerleme Raporları" />} />
+        <Route path="/devices" element={<Placeholder title="Cihazlar" />} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute adminOnly>
+              <Placeholder title="Admin Paneli" />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
