@@ -7,6 +7,7 @@ import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import Activities from './pages/Activities'
 import Meals from './pages/Meals'
+import Goals from './pages/Goals'
 
 export default function App() {
   return (
@@ -24,7 +25,7 @@ export default function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/activities" element={<Activities />} />
         <Route path="/meals" element={<Meals />} />
-        <Route path="/goals" element={<Placeholder title="Hedefler" />} />
+        <Route path="/goals" element={<Goals />} />
         <Route path="/progress" element={<Placeholder title="İlerleme Raporları" />} />
         <Route path="/devices" element={<Placeholder title="Cihazlar" />} />
         <Route
