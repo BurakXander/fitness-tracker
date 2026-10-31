@@ -162,3 +162,12 @@ input { width: 100%; }
 .badge-green { background: #dcfce7; color: #166534; }
 .badge-red { background: #fee2e2; color: #991b1b; }
 .goal-top .badge { margin-left: 0; white-space: nowrap; }
+
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.chart-grid .card { margin: 0; }
+.chart-box { height: 280px; margin-top: 8px; }
+.weight-list { margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+.weight-item { display: flex; align-items: center; gap: 16px; padding: 6px 0; }
+.weight-item span { color: #64748b; min-width: 100px; }
+.weight-item b { flex: 1; }
+.weight-item .btn-small { margin: 0; }
