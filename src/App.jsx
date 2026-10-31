@@ -9,6 +9,7 @@ import Activities from './pages/Activities'
 import Meals from './pages/Meals'
 import Goals from './pages/Goals'
 import Progress from './pages/Progress'
+import Devices from './pages/Devices'
 
 export default function App() {
   return (
@@ -28,7 +29,7 @@ export default function App() {
         <Route path="/meals" element={<Meals />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/progress" element={<Progress />} />
-        <Route path="/devices" element={<Placeholder title="Cihazlar" />} />
+        <Route path="/devices" element={<Devices />} />
         <Route
           path="/admin"
           element={
