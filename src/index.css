@@ -181,3 +181,12 @@ input { width: 100%; }
 .advice-item p { margin: 4px 0 0; }
 .advice-item .btn-small { margin: 0; }
 .table .btn-small:disabled { background: #cbd5e1; }
+
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 16px 0; }
+.summary-card { margin: 0; gap: 4px; }
+.summary-card span { font-size: 13px; color: #64748b; }
+.summary-card b { font-size: 26px; color: #047857; }
+.summary-card a { font-size: 13px; color: #0ea5e9; text-decoration: none; font-weight: 600; }
+.profile-link { color: #0f172a; text-decoration: none; font-weight: 600; }
+.profile-link:hover { text-decoration: underline; }
+input:disabled { background: #f1f5f9; color: #64748b; }

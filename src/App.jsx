@@ -11,6 +11,7 @@ import Goals from './pages/Goals'
 import Progress from './pages/Progress'
 import Devices from './pages/Devices'
 import Admin from './pages/Admin'
+import Profile from './pages/Profile'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/activities" element={<Activities />} />
         <Route path="/meals" element={<Meals />} />
         <Route path="/goals" element={<Goals />} />

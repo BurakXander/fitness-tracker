@@ -24,7 +24,7 @@ export default function Layout() {
           {isAdmin && <NavLink to="/admin">Admin Paneli</NavLink>}
         </div>
         <div className="nav-user">
-          <span>{profile?.full_name}</span>
+          <NavLink to="/profile" className="profile-link">👤 {profile?.full_name || 'Profil'}</NavLink>
           <button className="btn-small" onClick={signOut}>Çıkış</button>
         </div>
       </nav>
