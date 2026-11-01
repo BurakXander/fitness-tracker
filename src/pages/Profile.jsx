@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { ACTIVITY_LEVELS } from '../utils/calculations'
 
 export default function Profile() {
   const { user, profile, refreshProfile } = useAuth()
   const [form, setForm] = useState({
-    full_name: profile?.full_name || '',
-    height_cm: profile?.height_cm ?? '',
-    weight_kg: profile?.weight_kg ?? '',
-  })
+  full_name: profile?.full_name || '',
+  height_cm: profile?.height_cm ?? '',
+  weight_kg: profile?.weight_kg ?? '',
+  birth_year: profile?.birth_year ?? '',
+  gender: profile?.gender || '',
+  activity_level: profile?.activity_level || 'moderate',
+})
   const [errors, setErrors] = useState({})
   const [pw, setPw] = useState({ password: '', confirm: '' })
   const [pwErrors, setPwErrors] = useState({})
@@ -29,6 +33,8 @@ export default function Profile() {
       e.height_cm = 'Boy 100 ile 250 cm arasında olmalı.'
     if (form.weight_kg !== '' && !(Number(form.weight_kg) >= 20 && Number(form.weight_kg) <= 400))
       e.weight_kg = 'Kilo 20 ile 400 kg arasında olmalı.'
+    if (form.birth_year !== '' && !(Number(form.birth_year) >= 1940 && Number(form.birth_year) <= new Date().getFullYear() - 10))
+  e.birth_year = 'Doğum yılı 1940 ile ' + (new Date().getFullYear() - 10) + ' arasında olmalı.'
     setErrors(e)
     if (Object.keys(e).length > 0) return
 
@@ -39,6 +45,9 @@ export default function Profile() {
         full_name: form.full_name.trim(),
         height_cm: form.height_cm === '' ? null : Number(form.height_cm),
         weight_kg: form.weight_kg === '' ? null : Number(form.weight_kg),
+        birth_year: form.birth_year === '' ? null : Number(form.birth_year),
+        gender: form.gender || null,
+        activity_level: form.activity_level,
       })
       .eq('id', user.id)
     setSaving(false)
@@ -108,6 +117,29 @@ export default function Profile() {
             {saving ? 'Kaydediliyor...' : 'Kaydet'}
           </button>
         </div>
+        <div>
+        <label>Doğum yılı</label>
+        <input type="number" value={form.birth_year}
+        onChange={(e) => setForm({ ...form, birth_year: e.target.value })}
+        className={errors.birth_year ? 'invalid' : ''} placeholder="Örn: 2003" />
+        {errors.birth_year && <span className="field-error">{errors.birth_year}</span>}
+    </div>
+    <div>
+        <label>Cinsiyet</label>
+        <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}>
+        <option value="">Seçin...</option>
+        <option value="male">Erkek</option>
+        <option value="female">Kadın</option>
+        </select>
+    </div>
+    <div>
+  <label>Aktivite seviyesi</label>
+  <select value={form.activity_level} onChange={(e) => setForm({ ...form, activity_level: e.target.value })}>
+    {Object.entries(ACTIVITY_LEVELS).map(([key, v]) => (
+      <option key={key} value={key}>{v.label}</option>
+    ))}
+  </select>
+</div>
       </form>
 
       <form className="card" onSubmit={changePassword} noValidate>
