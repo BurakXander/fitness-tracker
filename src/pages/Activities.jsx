@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { downloadCSV } from '../utils/exportCsv'
 
 // Kalori tahmini için MET değerleri
 const MET = {
@@ -144,6 +145,20 @@ export default function Activities() {
   const visible = filter === 'Hepsi' ? items : items.filter((i) => i.type === filter)
   const totalMin = visible.reduce((s, i) => s + i.duration_min, 0)
   const totalCal = visible.reduce((s, i) => s + i.calories_burned, 0)
+  const exportCsv = () => {
+  if (visible.length === 0) {
+    showMessage('error', 'Dışa aktarılacak kayıt yok.')
+    return
+  }
+  downloadCSV(`aktiviteler-${today()}.csv`, visible, [
+    { key: 'activity_date', label: 'Tarih' },
+    { key: 'type', label: 'Tür' },
+    { key: 'duration_min', label: 'Süre (dk)' },
+    { key: 'calories_burned', label: 'Yakılan kalori' },
+    { key: 'source', label: 'Kaynak' },
+    { key: 'notes', label: 'Not' },
+  ])
+}
 
   return (
     <div>
@@ -204,14 +219,19 @@ export default function Activities() {
 
       <div className="card">
         <div className="list-header">
-          <h2>Geçmiş Aktiviteler</h2>
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="filter-select">
-            <option>Hepsi</option>
-            {TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </div>
+  <h2>Geçmiş Aktiviteler</h2>
+  <div className="header-actions">
+    <select value={filter} onChange={(e) => setFilter(e.target.value)} className="filter-select">
+      <option>Hepsi</option>
+      {TYPES.map((t) => (
+        <option key={t}>{t}</option>
+      ))}
+    </select>
+    <button type="button" className="btn-small btn-secondary" onClick={exportCsv}>
+      📥 CSV indir
+    </button>
+  </div>
+</div>
 
         <div className="stats">
           <div><b>{visible.length}</b><span>Antrenman</span></div>

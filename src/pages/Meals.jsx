@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { downloadCSV } from '../utils/exportCsv'
 
 const MEAL_TYPES = ['Kahvaltı', 'Öğle Yemeği', 'Akşam Yemeği', 'Atıştırmalık']
 
@@ -173,6 +174,21 @@ export default function Meals() {
 
   const total = (key) => items.reduce((s, i) => s + Number(i[key] || 0), 0)
   const warn = macroWarning()
+  const exportCsv = () => {
+  if (items.length === 0) {
+    showMessage('error', 'Bu gün için dışa aktarılacak yemek yok.')
+    return
+  }
+  downloadCSV(`beslenme-${selectedDate}.csv`, items, [
+    { key: 'meal_date', label: 'Tarih' },
+    { key: 'meal_type', label: 'Öğün' },
+    { key: 'food_name', label: 'Yemek' },
+    { key: 'calories', label: 'Kalori' },
+    { key: 'protein', label: 'Protein (g)' },
+    { key: 'carbs', label: 'Karbonhidrat (g)' },
+    { key: 'fat', label: 'Yağ (g)' },
+  ])
+}
 
   const input = (name, label, placeholder, type = 'number') => (
     <div>
@@ -245,10 +261,15 @@ export default function Meals() {
 
       <div className="card">
         <div className="list-header">
-          <h2>Günlük Özet</h2>
-          <input type="date" value={selectedDate} max={today()}
-            onChange={(e) => setSelectedDate(e.target.value)} className="filter-select" />
-        </div>
+  <h2>Günlük Özet</h2>
+  <div className="header-actions">
+    <input type="date" value={selectedDate} max={today()}
+      onChange={(e) => setSelectedDate(e.target.value)} className="filter-select" />
+    <button type="button" className="btn-small btn-secondary" onClick={exportCsv}>
+      📥 CSV indir
+    </button>
+  </div>
+</div>
 
         <div className="stats">
           <div><b>{total('calories')}</b><span>Kalori (kcal)</span></div>
