@@ -171,3 +171,13 @@ input { width: 100%; }
 .weight-item span { color: #64748b; min-width: 100px; }
 .weight-item b { flex: 1; }
 .weight-item .btn-small { margin: 0; }
+
+.tabs { display: flex; gap: 8px; margin: 16px 0 0; flex-wrap: wrap; }
+.tab { margin: 0; padding: 9px 16px; background: #e2e8f0; color: #475569; font-size: 14px; }
+.tab:hover { background: #cbd5e1; }
+.tab-active, .tab-active:hover { background: #10b981; color: #fff; }
+.role-select { width: auto; padding: 6px 8px; font-size: 14px; }
+.advice-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+.advice-item p { margin: 4px 0 0; }
+.advice-item .btn-small { margin: 0; }
+.table .btn-small:disabled { background: #cbd5e1; }

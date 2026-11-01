@@ -10,6 +10,7 @@ import Meals from './pages/Meals'
 import Goals from './pages/Goals'
 import Progress from './pages/Progress'
 import Devices from './pages/Devices'
+import Admin from './pages/Admin'
 
 export default function App() {
   return (
@@ -31,13 +32,13 @@ export default function App() {
         <Route path="/progress" element={<Progress />} />
         <Route path="/devices" element={<Devices />} />
         <Route
-          path="/admin"
-          element={
-            <ProtectedRoute adminOnly>
-              <Placeholder title="Admin Paneli" />
-            </ProtectedRoute>
-          }
-        />
+        path="/admin"
+        element={
+        <ProtectedRoute adminOnly>
+        <Admin />
+        </ProtectedRoute>
+  }
+/>
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
