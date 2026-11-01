@@ -70,6 +70,9 @@ export default function Login() {
           placeholder="••••••••"
         />
         {errors.password && <span className="field-error">{errors.password}</span>}
+        <p className="switch" style={{ textAlign: 'right', marginTop: 8 }}>
+          <Link to="/forgot-password">Şifreni mi unuttun?</Link>
+        </p>
 
         <button type="submit" disabled={submitting}>
           {submitting ? 'Giriş yapılıyor...' : 'Giriş Yap'}
