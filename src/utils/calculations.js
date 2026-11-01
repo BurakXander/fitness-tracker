@@ -24,3 +24,13 @@ export function calcDailyTarget(profile) {
 
   return { bmr: Math.round(bmr), maintenance: Math.round(bmr * factor) }
 }
+
+export function calcMacroTargets(profile) {
+  const t = calcDailyTarget(profile)
+  const calories = t ? t.maintenance : 2200
+  const weight = Number(profile?.weight_kg) || 70
+  const protein = Math.round(weight * 1.8)
+  const fat = Math.round((calories * 0.25) / 9)
+  const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4))
+  return { calories, protein, fat, carbs, estimated: !t }
+}
