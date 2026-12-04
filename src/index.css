@@ -466,3 +466,37 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   .more-item span { font-size: 24px; }
   .nutrition-card .list-header, .checkin-card .list-header { flex-direction: row; align-items: center; }
 }
+
+/* ---------- İlerleme ---------- */
+.progress-page { max-width: 760px; margin: 0 auto; }
+.segmented-left { margin: 12px 0; }
+.chart-card { margin-top: 0; }
+.headline { display: flex; gap: 28px; flex-wrap: wrap; }
+.headline div { display: flex; flex-direction: column; }
+.headline span { color: var(--muted); font-size: 13px; }
+.headline b { font-size: 26px; }
+.headline small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.chart-card .chart-box { height: 260px; margin-top: 14px; }
+.range-pills { display: flex; background: var(--surface-2); border-radius: 999px; padding: 3px; margin-top: 12px; }
+.range-pills button { flex: 1; background: none; color: var(--muted); padding: 8px 0; font-size: 13px; border-radius: 999px; }
+.range-pills button.on { background: #fff; color: #111; }
+.legend-card { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 22px; padding: 12px; font-size: 14px; color: var(--muted); }
+.legend-card span { display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #9b8cf2; display: inline-block; }
+.dot-faint { opacity: 0.4; }
+.dash { width: 18px; border-top: 2px dashed #f2805a; display: inline-block; }
+.info-box { background: rgba(155, 140, 242, 0.14); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0 20px; }
+.info-box p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.entry-list { padding: 4px 8px; }
+.entry-row {
+  display: grid; grid-template-columns: 1fr auto auto 16px; gap: 14px; align-items: center; width: 100%;
+  padding: 12px 8px; background: none; color: var(--text); border-radius: 10px; text-align: left; font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.entry-row:last-child { border-bottom: none; }
+.entry-row:hover { background: var(--surface-2); }
+.entry-row .muted { font-size: 13px; }
+.small-sheet { height: auto; }
+.sheet-title { font-size: 17px; }
+.small-sheet .btn-row { margin-top: 0; }
+.small-sheet .btn-row .btn-block { margin-top: 0; flex: 1; }
