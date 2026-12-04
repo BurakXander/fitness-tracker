@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { calcMacroTargets } from '../utils/calculations'
@@ -121,6 +121,16 @@ export default function Meals() {
   ]
 
   const openAdd = (hour, editing = null) => setSheet({ hour, editing })
+
+  // Alt menüdeki + butonu: /meals?add=1 ile gelince ekleme panelini aç
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    if (searchParams.get('add') === '1') {
+      setSelectedDate(today())
+      openAdd(clampHour(new Date().getHours()))
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   const handleDelete = async (m) => {
     if (!window.confirm(`"${m.food_name}" kaydı silinsin mi?`)) return
@@ -275,4 +285,4 @@ export default function Meals() {
       )}
     </div>
   )
-}
+}

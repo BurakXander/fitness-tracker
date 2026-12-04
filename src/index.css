@@ -431,3 +431,38 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .advice-row:last-child { border-bottom: none; }
 .advice-row p { margin: 0 0 4px; }
 .advice-icon { font-size: 20px; }
+
+/* ---------- Mobil alt menü ---------- */
+.bottom-nav { display: none; }
+@media (max-width: 700px) {
+  .navbar .nav-links, .navbar .nav-user { display: none; }
+  .navbar { justify-content: center; }
+  .content { padding-bottom: 110px; }
+  .fab { display: none; }
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 850;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border);
+  }
+  .bottom-nav a, .bottom-nav button {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: none; padding: 6px 0; border-radius: 12px;
+    color: var(--muted); font-size: 11px; font-weight: 600; text-decoration: none;
+  }
+  .bottom-nav a.active, .bottom-nav button.active { color: var(--text); }
+  .bn-icon { font-size: 20px; line-height: 1; }
+  .bottom-nav .bn-add {
+    width: 52px; height: 52px; margin: 0 auto; padding: 0; justify-content: center;
+    border-radius: 50%; background: #fff; color: #111; font-size: 30px; font-weight: 400; line-height: 1;
+  }
+  .more-backdrop { z-index: 840; }
+  .more-sheet { height: auto; padding: 18px 16px calc(90px + env(safe-area-inset-bottom)); }
+  .more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+  .more-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px;
+    background: var(--surface-2); border-radius: 14px; color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600;
+  }
+  .more-item span { font-size: 24px; }
+  .nutrition-card .list-header, .checkin-card .list-header { flex-direction: row; align-items: center; }
+}
