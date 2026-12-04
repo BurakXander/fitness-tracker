@@ -532,3 +532,28 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .type-btn span { font-size: 22px; }
 .type-btn.active { background: #fff; color: #111; border-color: #fff; }
 @media (max-width: 420px) { .type-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Hedefler ---------- */
+.goals-page { max-width: 760px; margin: 0 auto; }
+.week-summary .headline div { flex-direction: row; align-items: baseline; gap: 6px; }
+.text-danger { color: #ff8589; }
+.goal-list { display: flex; flex-direction: column; gap: 10px; }
+.goal-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.goal-main { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; background: none; color: var(--text); text-align: left; border-radius: 0; }
+.goal-main:hover { background: var(--surface-2); }
+.goal-ring {
+  width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--surface-3) 0);
+}
+.goal-ring span { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 20px; }
+.goal-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.goal-info b { overflow-wrap: anywhere; }
+.goal-info .muted { font-size: 13px; }
+.goal-status { font-size: 12px; font-weight: 600; color: var(--muted); }
+.goal-status.ok { color: #6fdca8; }
+.goal-status.bad { color: #ff8589; }
+.goal-progress-btn { width: 100%; background: none; color: var(--c-kcal); border-top: 1px solid var(--border); border-radius: 0; padding: 10px; font-size: 14px; }
+.goal-progress-btn:hover { background: var(--surface-2); }
+.goal-item .progress-update { padding: 10px 16px 14px; border-top: 1px solid var(--border); margin: 0; }
+.type-grid-5 { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 520px) { .type-grid-5 { grid-template-columns: repeat(3, 1fr); } }
