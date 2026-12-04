@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
@@ -38,68 +38,79 @@ export default function Meals() {
 
   const targets = useMemo(() => calcMacroTargets(profile), [profile])
   const week = useMemo(() => weekOf(selectedDate), [selectedDate])
+  const weekStart = week[0]
+  const weekEnd = week[6]
 
-  const showMessage = (type, text) => {
+  const showMessage = useCallback((type, text) => {
     setMessage({ type, text })
     setTimeout(() => setMessage(null), 4000)
-  }
+  }, [])
 
-  const loadMeals = async () => {
-    const { data, error } = await supabase
+  const loadMeals = useCallback(() => {
+    return supabase
       .from('meals')
       .select('*')
       .eq('user_id', user.id)
-      .gte('meal_date', week[0])
-      .lte('meal_date', week[6])
+      .gte('meal_date', weekStart)
+      .lte('meal_date', weekEnd)
       .order('id', { ascending: true })
-    if (error) showMessage('error', 'Yemekler yüklenemedi: ' + error.message)
-    else setMeals(data)
-  }
+      .then(({ data, error }) => {
+        if (error) showMessage('error', 'Yemekler yüklenemedi: ' + error.message)
+        else setMeals(data)
+      })
+  }, [user.id, weekStart, weekEnd, showMessage])
 
-  const loadLibrary = async () => {
-    const { data } = await supabase
+  const loadLibrary = useCallback(() => {
+    return supabase
       .from('foods')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
-    setLibrary(data || [])
-  }
+      .then(({ data, error }) => {
+        if (error) showMessage('error', 'Yiyecek kitaplığı yüklenemedi: ' + error.message)
+        else setLibrary(data)
+      })
+  }, [user.id, showMessage])
 
-  const loadRecent = async () => {
-    const { data } = await supabase
+  const loadRecent = useCallback(() => {
+    return supabase
       .from('meals')
       .select('food_name, calories, protein, carbs, fat')
       .eq('user_id', user.id)
       .order('id', { ascending: false })
       .limit(60)
-    const seen = new Set()
-    const list = []
-    ;(data || []).forEach((m) => {
-      if (seen.has(m.food_name)) return
-      seen.add(m.food_name)
-      list.push({
-        id: 'r-' + m.food_name,
-        name: m.food_name,
-        serving: '1 porsiyon',
-        calories: m.calories,
-        protein: m.protein ?? 0,
-        carbs: m.carbs ?? 0,
-        fat: m.fat ?? 0,
+      .then(({ data, error }) => {
+        if (error) {
+          showMessage('error', 'Son yiyecekler yüklenemedi: ' + error.message)
+          return
+        }
+        const seen = new Set()
+        const list = []
+        data.forEach((m) => {
+          if (seen.has(m.food_name)) return
+          seen.add(m.food_name)
+          list.push({
+            id: 'r-' + m.food_name,
+            name: m.food_name,
+            serving: '1 porsiyon',
+            calories: m.calories,
+            protein: m.protein ?? 0,
+            carbs: m.carbs ?? 0,
+            fat: m.fat ?? 0,
+          })
+        })
+        setRecent(list.slice(0, 10))
       })
-    })
-    setRecent(list.slice(0, 10))
-  }
+  }, [user.id, showMessage])
 
   useEffect(() => {
     loadMeals()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [week[0]])
+  }, [loadMeals])
 
   useEffect(() => {
     loadLibrary()
     loadRecent()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [loadLibrary, loadRecent])
 
   const isToday = selectedDate === today()
   const nowHour = new Date().getHours()
@@ -126,6 +137,8 @@ export default function Meals() {
   const [searchParams, setSearchParams] = useSearchParams()
   useEffect(() => {
     if (searchParams.get('add') === '1') {
+      // Sync the add panel with a navigation request, including same-page navigation.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedDate(today())
       openAdd(clampHour(new Date().getHours()))
       setSearchParams({}, { replace: true })

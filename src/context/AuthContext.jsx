@@ -6,39 +6,56 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [profileResult, setProfileResult] = useState(null)
+  const [authError, setAuthError] = useState('')
+  const [profileAttempt, setProfileAttempt] = useState(0)
 
   // Oturumu dinle
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let active = true
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      if (error) {
+        setAuthError('Oturum yüklenemedi: ' + error.message)
+        setAuthLoading(false)
+        return
+      }
       setSession(data.session)
-      if (!data.session) setLoading(false)
+      setAuthLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s)
       if (!s) {
         setProfile(null)
-        setLoading(false)
+        setProfileResult(null)
       }
     })
-    return () => sub.subscription.unsubscribe()
+    return () => {
+      active = false
+      sub.subscription.unsubscribe()
+    }
   }, [])
 
   // Giriş yapılınca profili (rol dahil) çek
   const userId = session?.user?.id
   useEffect(() => {
     if (!userId) return
-    setLoading(true)
+    let active = true
     supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
       .single()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (!active) return
         setProfile(data)
-        setLoading(false)
+        setProfileResult({ userId, error: error ? 'Profil yüklenemedi: ' + error.message : '' })
       })
-  }, [userId])
+    return () => { active = false }
+  }, [userId, profileAttempt])
+
+  const loading = authLoading || Boolean(userId && profileResult?.userId !== userId)
 
   const signUp = (email, password, fullName) =>
     supabase.auth.signUp({
@@ -53,8 +70,13 @@ export function AuthProvider({ children }) {
   const signOut = () => supabase.auth.signOut()
 
   const refreshProfile = async () => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).single()
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single()
+    if (error) {
+      setProfileResult({ userId, error: 'Profil yenilenemedi: ' + error.message })
+      return
+    }
     setProfile(data)
+    setProfileResult({ userId, error: '' })
   }
 
   const value = {
@@ -63,6 +85,8 @@ export function AuthProvider({ children }) {
     profile,
     isAdmin: profile?.role === 'admin',
     loading,
+    authError: authError || profileResult?.error,
+    retryProfile: () => setProfileAttempt((attempt) => attempt + 1),
     signUp,
     signIn,
     signOut,
@@ -72,4 +96,6 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
+// The provider and its hook share the same context.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext)

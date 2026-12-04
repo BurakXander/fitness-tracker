@@ -184,7 +184,11 @@ export default function AddFoodSheet({
   const toggleFavorite = async () => {
     const food = detail.food
     if (libItem) {
-      await supabase.from('foods').update({ favorite: !libItem.favorite }).eq('id', libItem.id)
+      const { error } = await supabase.from('foods').update({ favorite: !libItem.favorite }).eq('id', libItem.id)
+      if (error) {
+        showMessage('error', 'Favori güncellenemedi: ' + error.message)
+        return
+      }
     } else {
       const { error } = await supabase.from('foods').insert({
         user_id: userId,
@@ -329,7 +333,11 @@ export default function AddFoodSheet({
   }
 
   const toggleLibFavorite = async (f) => {
-    await supabase.from('foods').update({ favorite: !f.favorite }).eq('id', f.id)
+    const { error } = await supabase.from('foods').update({ favorite: !f.favorite }).eq('id', f.id)
+    if (error) {
+      showMessage('error', 'Favori güncellenemedi: ' + error.message)
+      return
+    }
     onLibraryChange()
   }
 

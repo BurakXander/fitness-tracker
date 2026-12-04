@@ -50,8 +50,10 @@ function Gauge({ value, target }) {
 
 export default function NutritionCard({ targets }) {
   const { user } = useAuth()
-  const week = useMemo(thisWeek, [])
+  const week = useMemo(() => thisWeek(), [])
   const [meals, setMeals] = useState([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(0) // 0: günlük, 1: haftalık
   const [mode, setMode] = useState('consumed') // consumed | remaining
   const [selected, setSelected] = useState(today())
@@ -63,8 +65,15 @@ export default function NutritionCard({ targets }) {
       .eq('user_id', user.id)
       .gte('meal_date', week[0])
       .lte('meal_date', week[6])
-      .then(({ data }) => setMeals(data || []))
+      .then(({ data, error: err }) => {
+        if (err) setError('Beslenme verileri yüklenemedi: ' + err.message)
+        else setMeals(data)
+        setLoading(false)
+      })
   }, [user.id, week])
+
+  if (loading) return <p>Beslenme verileri yükleniyor...</p>
+  if (error) return <div className="alert alert-error">{error}</div>
 
   const totalsFor = (date) => {
     const t = { calories: 0, protein: 0, fat: 0, carbs: 0 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
@@ -38,21 +38,22 @@ export default function Goals() {
   const [progressFor, setProgressFor] = useState(null) // ilerlemesi güncellenen hedef id
   const [progressValue, setProgressValue] = useState('')
 
-  const load = async () => {
-    const { data, error } = await supabase
+  const load = useCallback(() => {
+    return supabase
       .from('goals')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
-    if (error) setMessage({ type: 'error', text: 'Hedefler yüklenemedi: ' + error.message })
-    else setItems(data)
-    setLoading(false)
-  }
+      .then(({ data, error }) => {
+        if (error) setMessage({ type: 'error', text: 'Hedefler yüklenemedi: ' + error.message })
+        else setItems(data)
+        setLoading(false)
+      })
+  }, [user.id])
 
   useEffect(() => {
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [load])
 
   const showMessage = (type, text) => {
     setMessage({ type, text })
