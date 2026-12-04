@@ -557,3 +557,34 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .goal-item .progress-update { padding: 10px 16px 14px; border-top: 1px solid var(--border); margin: 0; }
 .type-grid-5 { grid-template-columns: repeat(5, 1fr); }
 @media (max-width: 520px) { .type-grid-5 { grid-template-columns: repeat(3, 1fr); } }
+
+/* ---------- Cihazlar ---------- */
+.devices-page { max-width: 760px; margin: 0 auto; }
+.device-count { margin: 4px 0 12px; font-size: 14px; }
+.device-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+.device-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.device-card.off .device-icon, .device-card.off .device-info { opacity: 0.5; }
+.device-top { display: flex; align-items: center; gap: 14px; }
+.device-icon {
+  width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex-shrink: 0;
+  background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+.device-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.device-info .muted { font-size: 13px; }
+.device-sync { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
+.device-sync div { display: flex; flex-direction: column; font-size: 14px; }
+.device-sync small { font-size: 12px; }
+.device-sync .btn-small { white-space: nowrap; }
+.device-remove { background: none; color: #ff8589; padding: 0; font-size: 13px; align-self: flex-start; }
+.spin { display: inline-block; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.switch { position: relative; width: 46px; height: 28px; flex-shrink: 0; margin: 0; cursor: pointer; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span { position: absolute; inset: 0; background: var(--surface-3); border-radius: 999px; transition: background 0.2s; }
+.switch span::before { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+.switch input:checked + span { background: var(--success); }
+.switch input:checked + span::before { transform: translateX(18px); }
+.switch input:focus-visible + span { outline: 2px solid var(--c-kcal); outline-offset: 2px; }
+.type-grid-2 { grid-template-columns: repeat(2, 1fr); }
+.type-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.type-btn small { font-size: 11px; color: var(--muted); }

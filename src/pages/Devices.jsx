@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
-const DEVICE_TYPES = ['Fitbit', 'Apple Watch', 'Garmin', 'Samsung Galaxy Watch']
+const DEVICE_INFO = {
+  Fitbit: { icon: '⌚', color: '#00b0b9' },
+  'Apple Watch': { icon: '⌚', color: '#f4f4f5' },
+  Garmin: { icon: '🧭', color: '#5b8def' },
+  'Samsung Galaxy Watch': { icon: '⌚', color: '#9b8cf2' },
+}
+const DEVICE_TYPES = Object.keys(DEVICE_INFO)
 const MAX_DEVICES = 3
 
 // Simülasyon için olası aktiviteler (MET değerleri)
@@ -16,8 +22,16 @@ const SIM_ACTIVITIES = [
 const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a
 const today = () => new Date().toLocaleDateString('en-CA')
 
-const fmtDate = (iso) =>
-  iso ? new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : 'Henüz senkronize edilmedi'
+// "5 dk önce" gibi göreli zaman
+const timeAgo = (iso) => {
+  if (!iso) return 'Henüz senkronize edilmedi'
+  const min = Math.round((Date.now() - new Date(iso)) / 60000)
+  if (min < 1) return 'Az önce'
+  if (min < 60) return `${min} dk önce`
+  const h = Math.round(min / 60)
+  if (h < 24) return `${h} saat önce`
+  return new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
+}
 
 export default function Devices() {
   const { user, profile } = useAuth()
@@ -28,6 +42,7 @@ export default function Devices() {
   const [message, setMessage] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [syncingId, setSyncingId] = useState(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   const load = async () => {
     const { data, error } = await supabase
@@ -81,6 +96,7 @@ export default function Devices() {
     }
     showMessage('success', `${form.device_type} bağlandı.`)
     setForm({ device_type: '', name: '' })
+    setSheetOpen(false)
     load()
   }
 
@@ -91,6 +107,16 @@ export default function Devices() {
       showMessage('success', d.connected ? `${d.name} bağlantısı kesildi.` : `${d.name} tekrar bağlandı.`)
       load()
     }
+  }
+
+  const openAdd = () => {
+    if (devices.length >= MAX_DEVICES) {
+      showMessage('error', `En fazla ${MAX_DEVICES} cihaz bağlayabilirsin. Önce birini kaldır.`)
+      return
+    }
+    setForm({ device_type: '', name: '' })
+    setErrors({})
+    setSheetOpen(true)
   }
 
   const handleDelete = async (d) => {
@@ -141,72 +167,101 @@ export default function Devices() {
   }
 
   return (
-    <div>
-      <h1>Cihazlar</h1>
+    <div className="devices-page">
+      <div className="meals-head">
+        <h1>Cihazlar</h1>
+        <button className="btn-small" onClick={openAdd}>+ Cihaz</button>
+      </div>
 
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
-      <form className="card" onSubmit={handleAdd} noValidate>
-        <h2>Yeni Cihaz Bağla</h2>
-        <div className="form-grid">
-          <div>
-            <label>Cihaz türü</label>
-            <select value={form.device_type}
-              onChange={(e) => setForm({ ...form, device_type: e.target.value })}
-              className={errors.device_type ? 'invalid' : ''}>
-              <option value="">Seçin...</option>
-              {DEVICE_TYPES.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-            {errors.device_type && <span className="field-error">{errors.device_type}</span>}
-          </div>
-          <div>
-            <label>Cihaz adı (opsiyonel)</label>
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className={errors.name ? 'invalid' : ''} placeholder="Örn: Kol saatim" />
-            {errors.name && <span className="field-error">{errors.name}</span>}
-          </div>
-        </div>
-        <div className="btn-row">
-          <button type="submit" className="btn-small" disabled={submitting}>
-            {submitting ? 'Bağlanıyor...' : 'Cihazı Bağla'}
-          </button>
-        </div>
-        <small className="muted" style={{ marginTop: 12 }}>
-          Not: Bu sürümde cihaz verileri simüle edilir. Gerçek entegrasyonda aynı akış cihaz API’sinden veri çekerek çalışır.
-        </small>
-      </form>
+      <p className="muted device-count">{devices.length} / {MAX_DEVICES} cihaz bağlı</p>
 
-      <h2>Bağlı Cihazlarım</h2>
       {loading ? (
-        <p>Yükleniyor...</p>
+        <p className="empty">Yükleniyor...</p>
       ) : devices.length === 0 ? (
-        <div className="card"><p className="empty">Henüz bağlı cihaz yok. Yukarıdan bir cihaz bağla.</p></div>
+        <div className="card">
+          <p className="empty">Henüz bağlı cihaz yok.</p>
+          <button type="button" className="btn-block" onClick={openAdd}>Cihaz bağla</button>
+        </div>
       ) : (
-        <div className="goal-grid">
-          {devices.map((d) => (
-            <div className="card goal-card" key={d.id}>
-              <div className="goal-top">
-                <h3>⌚ {d.name}</h3>
-                <span className={`badge ${d.connected ? 'badge-green' : 'badge-red'}`}>
-                  {d.connected ? 'Bağlı' : 'Bağlantı kesik'}
-                </span>
-              </div>
-              <small className="muted">{d.device_type}</small>
-              <small className="muted">Son senkronizasyon: {fmtDate(d.last_sync)}</small>
+        <div className="device-list">
+          {devices.map((d) => {
+            const info = DEVICE_INFO[d.device_type] || { icon: '⌚', color: 'var(--muted)' }
+            const syncing = syncingId === d.id
+            return (
+              <div className={`device-card ${d.connected ? '' : 'off'}`} key={d.id}>
+                <div className="device-top">
+                  <span className="device-icon" style={{ '--c': info.color }}>{info.icon}</span>
+                  <div className="device-info">
+                    <b>{d.name}</b>
+                    <span className="muted">{d.device_type}</span>
+                  </div>
+                  <label className="switch" title={d.connected ? 'Bağlantıyı kes' : 'Bağlan'}>
+                    <input type="checkbox" checked={d.connected} onChange={() => toggleConnection(d)}
+                      aria-label={`${d.name} bağlantısı`} />
+                    <span />
+                  </label>
+                </div>
 
-              <div className="btn-row">
-                <button className="btn-small" onClick={() => handleSync(d)} disabled={syncingId === d.id}>
-                  {syncingId === d.id ? 'Senkronize ediliyor...' : 'Senkronize Et'}
-                </button>
-                <button className="btn-small btn-secondary" onClick={() => toggleConnection(d)}>
-                  {d.connected ? 'Bağlantıyı Kes' : 'Bağlan'}
-                </button>
-                <button className="btn-small btn-danger" onClick={() => handleDelete(d)}>Kaldır</button>
+                <div className="device-sync">
+                  <div>
+                    <small className="muted">Son senkronizasyon</small>
+                    <span>{timeAgo(d.last_sync)}</span>
+                  </div>
+                  <button type="button" className="btn-small" onClick={() => handleSync(d)} disabled={syncing || !d.connected}>
+                    <span className={syncing ? 'spin' : ''}>⟳</span> {syncing ? 'Senkronize ediliyor' : 'Senkronize et'}
+                  </button>
+                </div>
+
+                <button type="button" className="device-remove" onClick={() => handleDelete(d)}>Cihazı kaldır</button>
               </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="info-box">
+        <b>ℹ️ Simülasyon</b>
+        <p>Bu sürümde cihaz verileri simüle edilir: senkronizasyonda rastgele örnek aktiviteler oluşturulur. Gerçek entegrasyonda aynı akış cihazın API’sinden veri çeker.</p>
+      </div>
+
+      {sheetOpen && (
+        <div className="sheet-backdrop" onClick={() => setSheetOpen(false)}>
+          <form className="sheet small-sheet" onClick={(e) => e.stopPropagation()} onSubmit={handleAdd} noValidate>
+            <div className="sheet-top">
+              <button type="button" className="icon-btn pill-close" aria-label="Kapat" onClick={() => setSheetOpen(false)}>✕</button>
+              <b className="sheet-title">Cihaz bağla</b>
             </div>
-          ))}
+            <div className="sheet-body">
+              <label>Cihaz türü</label>
+              <div className="type-grid type-grid-2">
+                {DEVICE_TYPES.map((t) => {
+                  const taken = devices.some((d) => d.device_type === t)
+                  return (
+                    <button key={t} type="button" disabled={taken}
+                      className={`type-btn ${form.device_type === t ? 'active' : ''}`}
+                      onClick={() => setForm({ ...form, device_type: t })}>
+                      <span>{DEVICE_INFO[t].icon}</span>
+                      {t}
+                      {taken && <small>Zaten bağlı</small>}
+                    </button>
+                  )
+                })}
+              </div>
+              {errors.device_type && <span className="field-error">{errors.device_type}</span>}
+
+              <label htmlFor="d-name">Cihaz adı (opsiyonel)</label>
+              <input id="d-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className={errors.name ? 'invalid' : ''} placeholder="Örn: Kol saatim" />
+              {errors.name && <span className="field-error">{errors.name}</span>}
+            </div>
+            <div className="sheet-footer">
+              <button type="submit" className="btn-block" disabled={submitting}>
+                {submitting ? 'Bağlanıyor...' : 'Cihazı bağla'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
