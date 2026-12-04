@@ -692,3 +692,23 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 .food-source { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
 .sheet-body .chip-scroll { padding-bottom: 6px; }
+
+/* ---------- Aktivite formu: hesaplama ---------- */
+.chips-wrap { flex-wrap: wrap; }
+.estimate-box {
+  margin: 16px 0 4px; padding: 14px 16px; border-radius: 16px;
+  background: rgba(242, 128, 90, 0.12); border: 1px solid rgba(242, 128, 90, 0.35);
+}
+.estimate-box div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.estimate-box b { font-size: 22px; color: var(--c-protein); }
+.estimate-box span { color: var(--text); font-size: 14px; }
+.estimate-box small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.exercise-list { display: flex; flex-direction: column; gap: 8px; }
+.exercise-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px 64px 64px 34px; gap: 6px; align-items: center; }
+.exercise-row input, .exercise-row select { padding: 10px 8px; }
+.exercise-row input { text-align: center; }
+.exercise-head span { font-size: 12px; color: var(--muted); text-align: center; }
+.exercise-head span:first-child { text-align: left; }
+.add-exercise { align-self: flex-start; margin-top: 10px; }
+@media (max-width: 420px) { .exercise-row { grid-template-columns: minmax(0, 1fr) 44px 50px 52px 30px; gap: 4px; } }
+.activities-page .type-grid { grid-template-columns: repeat(3, 1fr); }
