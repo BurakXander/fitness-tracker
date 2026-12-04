@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { ACTIVITY_LEVELS } from '../utils/calculations'
+import { ACTIVITY_LEVELS, calcDailyTarget } from '../utils/calculations'
 
 export default function Profile() {
-  const { user, profile, refreshProfile } = useAuth()
+  const { user, profile, isAdmin, refreshProfile, signOut } = useAuth()
+  const [pwOpen, setPwOpen] = useState(false)
   const [form, setForm] = useState({
   full_name: profile?.full_name || '',
   height_cm: profile?.height_cm ?? '',
@@ -76,96 +77,134 @@ export default function Profile() {
     else {
       showMessage('success', 'Şifren başarıyla değiştirildi.')
       setPw({ password: '', confirm: '' })
+      setPwOpen(false)
     }
   }
 
+  // Kaydedilmiş profile göre hesaplanan değerler
+  const target = calcDailyTarget(profile)
+  const bmi = profile?.weight_kg && profile?.height_cm
+    ? (profile.weight_kg / Math.pow(profile.height_cm / 100, 2)).toFixed(1)
+    : null
+  const initials = (profile?.full_name || '?')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toLocaleUpperCase('tr-TR'))
+    .join('')
+
   return (
-    <div>
-      <h1>Profilim</h1>
+    <div className="profile-page">
+      <h1>Profil</h1>
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
+      <div className="card profile-hero">
+        <div className="avatar">{initials}</div>
+        <div className="profile-id">
+          <b>{profile?.full_name || 'İsimsiz kullanıcı'}</b>
+          <span className="muted">{profile?.email || user?.email}</span>
+          <span className={`badge ${isAdmin ? 'badge-green' : ''}`}>{isAdmin ? 'Admin' : 'Kullanıcı'}</span>
+        </div>
+      </div>
+
+      <div className="tile-row tile-row-3">
+        <div className="tile"><span>Bazal metabolizma</span><b>{target ? target.bmr : '-'} <small>kcal</small></b></div>
+        <div className="tile"><span>Günlük idame</span><b>{target ? target.maintenance : '-'} <small>kcal</small></b></div>
+        <div className="tile"><span>VKİ</span><b>{bmi ?? '-'}</b></div>
+      </div>
+
       <form className="card" onSubmit={saveProfile} noValidate>
-        <h2>Kişisel Bilgiler</h2>
+        <h2>Kişisel bilgiler</h2>
         <div className="form-grid">
           <div>
-            <label>Ad Soyad</label>
-            <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            <label htmlFor="p-name">Ad Soyad</label>
+            <input id="p-name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })}
               className={errors.full_name ? 'invalid' : ''} />
             {errors.full_name && <span className="field-error">{errors.full_name}</span>}
           </div>
           <div>
-            <label>E-posta</label>
-            <input value={profile?.email || ''} disabled />
+            <label htmlFor="p-birth">Doğum yılı</label>
+            <input id="p-birth" type="number" value={form.birth_year}
+              onChange={(e) => setForm({ ...form, birth_year: e.target.value })}
+              className={errors.birth_year ? 'invalid' : ''} placeholder="Örn: 2003" />
+            {errors.birth_year && <span className="field-error">{errors.birth_year}</span>}
           </div>
           <div>
-            <label>Boy (cm)</label>
-            <input type="number" value={form.height_cm}
+            <label htmlFor="p-height">Boy (cm)</label>
+            <input id="p-height" type="number" value={form.height_cm}
               onChange={(e) => setForm({ ...form, height_cm: e.target.value })}
               className={errors.height_cm ? 'invalid' : ''} placeholder="Örn: 175" />
             {errors.height_cm && <span className="field-error">{errors.height_cm}</span>}
           </div>
           <div>
-            <label>Kilo (kg)</label>
-            <input type="number" step="0.1" value={form.weight_kg}
+            <label htmlFor="p-weight">Kilo (kg)</label>
+            <input id="p-weight" type="number" step="0.1" value={form.weight_kg}
               onChange={(e) => setForm({ ...form, weight_kg: e.target.value })}
               className={errors.weight_kg ? 'invalid' : ''} placeholder="Örn: 70" />
             {errors.weight_kg && <span className="field-error">{errors.weight_kg}</span>}
           </div>
         </div>
-        <div className="btn-row">
-          <button type="submit" className="btn-small" disabled={saving}>
-            {saving ? 'Kaydediliyor...' : 'Kaydet'}
-          </button>
-        </div>
-        <div>
-        <label>Doğum yılı</label>
-        <input type="number" value={form.birth_year}
-        onChange={(e) => setForm({ ...form, birth_year: e.target.value })}
-        className={errors.birth_year ? 'invalid' : ''} placeholder="Örn: 2003" />
-        {errors.birth_year && <span className="field-error">{errors.birth_year}</span>}
-    </div>
-    <div>
+
         <label>Cinsiyet</label>
-        <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}>
-        <option value="">Seçin...</option>
-        <option value="male">Erkek</option>
-        <option value="female">Kadın</option>
-        </select>
-    </div>
-    <div>
-  <label>Aktivite seviyesi</label>
-  <select value={form.activity_level} onChange={(e) => setForm({ ...form, activity_level: e.target.value })}>
-    {Object.entries(ACTIVITY_LEVELS).map(([key, v]) => (
-      <option key={key} value={key}>{v.label}</option>
-    ))}
-  </select>
-</div>
+        <div className="segmented segmented-left">
+          {[['male', 'Erkek'], ['female', 'Kadın']].map(([v, l]) => (
+            <button key={v} type="button" className={form.gender === v ? 'on' : ''}
+              onClick={() => setForm({ ...form, gender: v })}>
+              {l}
+            </button>
+          ))}
+        </div>
+
+        <label>Aktivite seviyesi</label>
+        <div className="choice-grid">
+          {Object.entries(ACTIVITY_LEVELS).map(([key, v]) => {
+            const [title, note] = v.label.split(' (')
+            return (
+              <button key={key} type="button" className={`choice ${form.activity_level === key ? 'active' : ''}`}
+                onClick={() => setForm({ ...form, activity_level: key })}>
+                <b>{title}</b>
+                {note && <small>{note.replace(')', '')}</small>}
+              </button>
+            )
+          })}
+        </div>
+
+        <button type="submit" className="btn-block" disabled={saving}>
+          {saving ? 'Kaydediliyor...' : 'Kaydet'}
+        </button>
       </form>
 
-      <form className="card" onSubmit={changePassword} noValidate>
-        <h2>Şifre Değiştir</h2>
-        <div className="form-grid">
-          <div>
-            <label>Yeni şifre</label>
-            <input type="password" value={pw.password}
-              onChange={(e) => setPw({ ...pw, password: e.target.value })}
-              className={pwErrors.password ? 'invalid' : ''} placeholder="En az 8 karakter, 1 rakam" />
-            {pwErrors.password && <span className="field-error">{pwErrors.password}</span>}
-          </div>
-          <div>
-            <label>Yeni şifre (tekrar)</label>
-            <input type="password" value={pw.confirm}
-              onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
-              className={pwErrors.confirm ? 'invalid' : ''} />
-            {pwErrors.confirm && <span className="field-error">{pwErrors.confirm}</span>}
-          </div>
-        </div>
-        <div className="btn-row">
-          <button type="submit" className="btn-small" disabled={pwSaving}>
-            {pwSaving ? 'Değiştiriliyor...' : 'Şifreyi Değiştir'}
-          </button>
-        </div>
-      </form>
+      <div className="card">
+        <button type="button" className="collapse-head" onClick={() => setPwOpen((o) => !o)} aria-expanded={pwOpen}>
+          <h2>Şifre değiştir</h2>
+          <span className="chev">{pwOpen ? '⌃' : '⌄'}</span>
+        </button>
+        {pwOpen && (
+          <form onSubmit={changePassword} noValidate>
+            <div className="form-grid">
+              <div>
+                <label htmlFor="p-pw">Yeni şifre</label>
+                <input id="p-pw" type="password" value={pw.password} autoComplete="new-password"
+                  onChange={(e) => setPw({ ...pw, password: e.target.value })}
+                  className={pwErrors.password ? 'invalid' : ''} placeholder="En az 8 karakter, 1 rakam" />
+                {pwErrors.password && <span className="field-error">{pwErrors.password}</span>}
+              </div>
+              <div>
+                <label htmlFor="p-pw2">Yeni şifre (tekrar)</label>
+                <input id="p-pw2" type="password" value={pw.confirm} autoComplete="new-password"
+                  onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+                  className={pwErrors.confirm ? 'invalid' : ''} />
+                {pwErrors.confirm && <span className="field-error">{pwErrors.confirm}</span>}
+              </div>
+            </div>
+            <button type="submit" className="btn-block" disabled={pwSaving}>
+              {pwSaving ? 'Değiştiriliyor...' : 'Şifreyi değiştir'}
+            </button>
+          </form>
+        )}
+      </div>
+
+      <button type="button" className="btn-secondary btn-block" onClick={signOut}>Çıkış yap</button>
     </div>
   )
 }
