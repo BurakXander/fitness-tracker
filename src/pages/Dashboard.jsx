@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { calcDailyTarget } from '../utils/calculations'
+import { calcMacroTargets } from '../utils/calculations'
+import NutritionCard from '../components/NutritionCard'
+import InsightsGrid from '../components/InsightsGrid'
 
 const fmt = (d) => d.toLocaleDateString('en-CA')
 const today = () => fmt(new Date())
@@ -48,9 +50,6 @@ export default function Dashboard() {
   const weekWorkouts = data.acts.length
   const overdue = data.goals.filter((g) => g.deadline && g.deadline < today()).length
   const bmi = bmiInfo(Number(profile?.weight_kg), Number(profile?.height_cm))
-  const target = calcDailyTarget(profile)
-  const pct = target ? Math.min(100, Math.round((eaten / target.maintenance) * 100)) : 0
-  const overTarget = target && eaten > target.maintenance
 
   return (
     <div>
@@ -67,6 +66,9 @@ export default function Dashboard() {
         <p>Yükleniyor...</p>
       ) : (
         <>
+          <NutritionCard targets={calcMacroTargets(profile)} />
+          <InsightsGrid />
+
           <div className="summary-grid">
             <div className="card summary-card">
               <span>Bugün alınan</span>
@@ -96,30 +98,6 @@ export default function Dashboard() {
               <small className="muted">{bmi ? bmi.label : 'Boy ve kilo girilmemiş'}</small>
             </div>
           </div>
-          {target ? (
-  <div className="card">
-    <h2>🔥 Günlük Kalori Hedefi</h2>
-    <small className="muted">
-      Bazal metabolizma: {target.bmr} kcal • Günlük ihtiyaç: {target.maintenance} kcal
-    </small>
-    <div className="progress">
-      <div className={`progress-bar ${overTarget ? 'bar-red' : ''}`} style={{ width: `${pct}%` }} />
-    </div>
-    <div className="progress-text">
-      {eaten} / {target.maintenance} kcal (%{pct})
-    </div>
-    {overTarget && (
-      <div className="alert alert-warning">
-        ⚠️ Bugün günlük kalori ihtiyacını {eaten - target.maintenance} kcal aştın.
-      </div>
-    )}
-  </div>
-) : (
-  <div className="alert alert-warning">
-    ⚠️ Günlük kalori hedefini görmek için <Link to="/profile">profilinde</Link> boy, kilo, doğum yılı ve cinsiyet bilgilerini doldur.
-  </div>
-)}
-
           <div className="card">
             <h2>💬 Koçundan Tavsiyeler</h2>
             {data.advice.length === 0 ? (
@@ -139,4 +117,4 @@ export default function Dashboard() {
       )}
     </div>
   )
-}
+}

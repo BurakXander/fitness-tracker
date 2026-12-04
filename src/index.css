@@ -333,3 +333,70 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .checkin-card .list-header h2 { margin: 0; }
 .text-down { color: var(--c-kcal); }
 .text-up { color: var(--c-protein); }
+
+/* ---------- Dashboard: beslenme kartı ---------- */
+.nutrition-card .list-header h2 { margin: 0; }
+.small-link { font-size: 14px; }
+.gauge-wrap { display: grid; grid-template-columns: 1fr 200px 1fr; align-items: center; margin-top: 8px; }
+.gauge-side { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gauge-side b { font-size: 22px; }
+.gauge-side span, .gauge-label span { font-size: 13px; color: var(--muted); }
+.gauge-center { position: relative; width: 200px; height: 180px; }
+.gauge { width: 200px; height: 200px; }
+.gauge-label { position: absolute; inset: 0 0 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gauge-label b { font-size: 38px; letter-spacing: -0.02em; }
+.gauge-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 4px 0 8px; }
+.gauge-macros > div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; }
+.gauge-macros > div > span { color: var(--muted); }
+.gauge-macros .macro-bar { width: 100%; }
+.week-grid { display: flex; gap: 16px; margin: 12px 0 4px; }
+.week-cols { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week-col {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 6px;
+  background: none; border: 1px solid transparent; border-radius: 14px; color: var(--muted);
+}
+.week-col.selected { border-color: var(--text); }
+.week-col:disabled { opacity: 0.4; }
+.week-col small { font-size: 12px; font-weight: 600; }
+.week-col small.today { color: var(--text); }
+.mini-bar { position: relative; width: 8px; height: 38px; border-radius: 99px; background: var(--surface-3); overflow: hidden; display: flex; align-items: flex-end; }
+.mini-fill { width: 100%; border-radius: 99px; transition: height 0.4s; }
+.week-values { display: flex; flex-direction: column; justify-content: space-around; min-width: 90px; padding-bottom: 22px; }
+.week-values b { font-size: 16px; }
+.week-values i { font-style: normal; font-size: 13px; }
+.week-values small { display: block; color: var(--muted); font-size: 12px; }
+.segmented { display: flex; width: fit-content; margin: 14px auto 0; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+.segmented button { background: none; color: var(--muted); padding: 8px 20px; font-size: 14px; border-radius: 999px; }
+.segmented button.on { background: #fff; color: #111; }
+.page-dots { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.page-dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--surface-3); }
+.page-dots button.on { background: var(--text); }
+@media (max-width: 520px) {
+  .gauge-wrap { grid-template-columns: 1fr 160px 1fr; }
+  .gauge-center { width: 160px; height: 150px; }
+  .gauge { width: 160px; height: 160px; }
+  .gauge-label b { font-size: 30px; }
+}
+
+/* ---------- Dashboard: analiz ---------- */
+.insights { margin: 24px 0; }
+.section-heading { font-size: 18px; margin: 0 0 12px; }
+.insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.insight-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); text-decoration: none; transition: background 0.15s;
+}
+.insight-card:hover { background: var(--surface-2); }
+.insight-head { display: flex; flex-direction: column; gap: 2px; }
+.insight-head small { color: var(--muted); font-size: 13px; }
+.spark { width: 100%; height: 44px; }
+.spark-empty { height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 13px; }
+.insight-foot { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border); padding-top: 10px; color: var(--muted); font-size: 13px; }
+.insight-foot b { color: var(--text); font-size: 20px; margin-right: 2px; }
+.chev { font-size: 20px; }
+.balance-bars { position: relative; height: 44px; display: flex; align-items: flex-end; gap: 4px; }
+.balance-bar { flex: 1; background: var(--c-kcal); border-radius: 3px 3px 0 0; min-height: 2px; }
+.balance-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--c-protein); z-index: 1; }
+.goal-track { height: 10px; margin: 17px 0; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+.goal-fill { height: 100%; background: var(--c-carbs); border-radius: 99px; transition: width 0.5s; }
