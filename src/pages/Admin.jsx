@@ -4,6 +4,27 @@ import { useAuth } from '../context/AuthContext'
 
 const TABS = ['Kullanıcılar', 'Aktivite Kayıtları', 'Tavsiyeler']
 
+const ICONS = {
+  Koşu: '🏃', Yürüyüş: '🚶', Bisiklet: '🚴', Yüzme: '🏊',
+  'Ağırlık / Fitness': '🏋️', Yoga: '🧘', Futbol: '⚽', Diğer: '✨',
+}
+
+// Hızlı tavsiye şablonları
+const TEMPLATES = [
+  'Bu hafta kardiyo sürenizi 2 gün artırmanızı öneririm.',
+  'Protein hedefinize daha çok yaklaşmak için her öğüne bir protein kaynağı ekleyin.',
+  'Kilo kayıtlarınızı haftada en az 3 kez girerseniz trend daha doğru hesaplanır.',
+  'Harika gidiyorsunuz! Mevcut programınıza aynı şekilde devam edin.',
+]
+
+const initials = (p) =>
+  (p.full_name || p.email || '?')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toLocaleUpperCase('tr-TR'))
+    .join('')
+
 const fmtDate = (iso) =>
   new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -97,6 +118,12 @@ export default function Admin() {
     }
   }
 
+  const adviseUser = (u) => {
+    setAdviceForm({ user_id: u.id, message: '' })
+    setAdviceErrors({})
+    setTab('Tavsiyeler')
+  }
+
   const filteredActs = actFilter ? activities.filter((a) => a.user_id === actFilter) : activities
 
   // ---- Tavsiyeler ----
@@ -136,119 +163,110 @@ export default function Admin() {
     }
   }
 
-  if (loading) return <p>Yükleniyor...</p>
+  if (loading) return <p className="empty">Yükleniyor...</p>
 
   return (
-    <div>
-      <h1>Admin Paneli</h1>
+    <div className="admin-page">
+      <div className="dash-head">
+        <h1>Admin Paneli</h1>
+        <p className="muted">Kullanıcıları, aktivite kayıtlarını ve tavsiyeleri yönet.</p>
+      </div>
 
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
-      <div className="card">
-        <div className="stats">
-          <div><b>{users.length}</b><span>Kullanıcı</span></div>
-          <div><b>{users.filter((u) => u.role === 'admin').length}</b><span>Admin</span></div>
-          <div><b>{activities.length}</b><span>Aktivite kaydı</span></div>
-          <div><b>{advice.length}</b><span>Gönderilen tavsiye</span></div>
-        </div>
+      <div className="tile-row">
+        <div className="tile"><span>Kullanıcı</span><b>{users.length}</b></div>
+        <div className="tile"><span>Admin</span><b>{users.filter((u) => u.role === 'admin').length}</b></div>
+        <div className="tile"><span>Aktivite kaydı</span><b>{activities.length}</b></div>
+        <div className="tile"><span>Gönderilen tavsiye</span><b>{advice.length}</b></div>
       </div>
 
-      <div className="tabs">
+      <div className="segmented segmented-left admin-tabs">
         {TABS.map((t) => (
-          <button key={t} className={`tab ${tab === t ? 'tab-active' : ''}`} onClick={() => setTab(t)}>
-            {t}
-          </button>
+          <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
         ))}
       </div>
 
       {tab === 'Kullanıcılar' && (
-        <div className="card">
-          <div className="list-header">
-            <h2>Kullanıcı Yönetimi</h2>
-            <input className="filter-select" placeholder="İsim veya e-posta ara..."
-              value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
+        <>
+          <input className="search-input" placeholder="🔍 İsim veya e-posta ara..."
+            value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Kullanıcı ara" />
           {filteredUsers.length === 0 ? (
-            <p className="empty">Kullanıcı bulunamadı.</p>
+            <div className="card"><p className="empty">Kullanıcı bulunamadı.</p></div>
           ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr><th>Ad Soyad</th><th>E-posta</th><th>Kilo</th><th>Kayıt</th><th>Rol</th><th></th></tr>
-                </thead>
-                <tbody>
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id}>
-                      <td>{u.full_name || '-'}{u.id === user.id && <span className="badge">Sen</span>}</td>
-                      <td>{u.email}</td>
-                      <td>{u.weight_kg ? `${u.weight_kg} kg` : '-'}</td>
-                      <td>{fmtDate(u.created_at)}</td>
-                      <td>
-                        <select value={u.role} disabled={u.id === user.id}
-                          onChange={(e) => changeRole(u, e.target.value)} className="role-select">
-                          <option value="user">user</option>
-                          <option value="admin">admin</option>
-                        </select>
-                      </td>
-                      <td className="actions">
-                        <button className="btn-small btn-danger" disabled={u.id === user.id}
-                          onClick={() => deleteUser(u)}>Sil</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="admin-list">
+              {filteredUsers.map((u) => {
+                const me = u.id === user.id
+                return (
+                  <div className="admin-row" key={u.id}>
+                    <div className="avatar avatar-sm">{initials(u)}</div>
+                    <div className="admin-info">
+                      <b>{u.full_name || '-'}{me && <span className="badge">Sen</span>}</b>
+                      <span className="muted">{u.email}</span>
+                      <small className="muted">
+                        {u.weight_kg ? `${u.weight_kg} kg · ` : ''}Kayıt: {fmtDate(u.created_at)}
+                      </small>
+                    </div>
+                    <div className="admin-actions">
+                      <div className="segmented role-toggle" aria-label="Rol">
+                        {['user', 'admin'].map((r) => (
+                          <button key={r} type="button" disabled={me} className={u.role === r ? 'on' : ''}
+                            onClick={() => u.role !== r && changeRole(u, r)}>
+                            {r === 'admin' ? 'Admin' : 'Kullanıcı'}
+                          </button>
+                        ))}
+                      </div>
+                      {!me && (
+                        <div className="admin-links">
+                          <button type="button" className="link-btn" onClick={() => adviseUser(u)}>💬 Tavsiye</button>
+                          <button type="button" className="link-btn danger" onClick={() => deleteUser(u)}>Sil</button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
-        </div>
+        </>
       )}
 
       {tab === 'Aktivite Kayıtları' && (
-        <div className="card">
-          <div className="list-header">
-            <h2>Tüm Aktivite Kayıtları</h2>
-            <select className="filter-select" value={actFilter} onChange={(e) => setActFilter(e.target.value)}>
-              <option value="">Tüm kullanıcılar</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
-              ))}
-            </select>
-          </div>
+        <>
+          <select className="search-input" value={actFilter} onChange={(e) => setActFilter(e.target.value)} aria-label="Kullanıcıya göre filtrele">
+            <option value="">Tüm kullanıcılar</option>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
+            ))}
+          </select>
           {filteredActs.length === 0 ? (
-            <p className="empty">Kayıt bulunamadı.</p>
+            <div className="card"><p className="empty">Kayıt bulunamadı.</p></div>
           ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr><th>Tarih</th><th>Kullanıcı</th><th>Tür</th><th>Süre</th><th>Kalori</th><th>Kaynak</th><th></th></tr>
-                </thead>
-                <tbody>
-                  {filteredActs.map((a) => (
-                    <tr key={a.id}>
-                      <td>{a.activity_date}</td>
-                      <td>{nameOf(a.user_id)}</td>
-                      <td>{a.type}</td>
-                      <td>{a.duration_min} dk</td>
-                      <td>{a.calories_burned} kcal</td>
-                      <td>{a.source === 'manual' ? 'Manuel' : `⌚ ${a.source}`}</td>
-                      <td className="actions">
-                        <button className="btn-small btn-danger" onClick={() => deleteActivity(a)}>Sil</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="admin-list">
+              {filteredActs.map((a) => (
+                <div className="admin-row" key={a.id}>
+                  <span className="activity-icon">{ICONS[a.type] || '✨'}</span>
+                  <div className="admin-info">
+                    <b>{a.type} <span className="muted admin-user">· {nameOf(a.user_id)}</span></b>
+                    <span className="muted">
+                      {fmtDate(a.activity_date)} · {a.duration_min} dk · {a.calories_burned} kcal
+                    </span>
+                    <small className="muted">{a.source === 'manual' || !a.source ? 'Manuel' : `⌚ ${a.source}`}</small>
+                  </div>
+                  <button type="button" className="link-btn danger" onClick={() => deleteActivity(a)}>Sil</button>
+                </div>
+              ))}
             </div>
           )}
-        </div>
+        </>
       )}
 
       {tab === 'Tavsiyeler' && (
         <>
           <form className="card" onSubmit={sendAdvice} noValidate>
-            <h2>Kişisel Tavsiye Gönder</h2>
-            <label>Kullanıcı</label>
-            <select value={adviceForm.user_id}
+            <h2>Kişisel tavsiye gönder</h2>
+            <label htmlFor="adv-user">Kullanıcı</label>
+            <select id="adv-user" value={adviceForm.user_id}
               onChange={(e) => setAdviceForm({ ...adviceForm, user_id: e.target.value })}
               className={adviceErrors.user_id ? 'invalid' : ''}>
               <option value="">Seçin...</option>
@@ -258,38 +276,46 @@ export default function Admin() {
             </select>
             {adviceErrors.user_id && <span className="field-error">{adviceErrors.user_id}</span>}
 
-            <label>Tavsiye</label>
-            <textarea rows="3" value={adviceForm.message}
+            <label htmlFor="adv-msg">Tavsiye</label>
+            <div className="chip-scroll">
+              {TEMPLATES.map((t) => (
+                <button key={t} type="button" className="chip template-chip"
+                  onClick={() => setAdviceForm({ ...adviceForm, message: t })}>
+                  {t.length > 38 ? t.slice(0, 38) + '…' : t}
+                </button>
+              ))}
+            </div>
+            <textarea id="adv-msg" rows="3" value={adviceForm.message}
               onChange={(e) => setAdviceForm({ ...adviceForm, message: e.target.value })}
               className={adviceErrors.message ? 'invalid' : ''}
               placeholder="Örn: Bu hafta kardiyo sürenizi 2 gün artırmanızı öneririm." />
-            <small className="muted">{adviceForm.message.length}/500</small>
+            <small className={`muted counter ${adviceForm.message.length > 500 ? 'text-danger' : ''}`}>
+              {adviceForm.message.length}/500
+            </small>
             {adviceErrors.message && <span className="field-error">{adviceErrors.message}</span>}
 
-            <div className="btn-row">
-              <button type="submit" className="btn-small" disabled={submitting}>
-                {submitting ? 'Gönderiliyor...' : 'Gönder'}
-              </button>
-            </div>
+            <button type="submit" className="btn-block" disabled={submitting}>
+              {submitting ? 'Gönderiliyor...' : 'Gönder'}
+            </button>
           </form>
 
-          <div className="card">
-            <h2>Gönderilen Tavsiyeler</h2>
-            {advice.length === 0 ? (
-              <p className="empty">Henüz tavsiye gönderilmedi.</p>
-            ) : (
-              advice.map((a) => (
-                <div className="advice-item" key={a.id}>
-                  <div>
-                    <b>{nameOf(a.user_id)}</b>
-                    <small className="muted"> • {fmtDate(a.created_at)}</small>
-                    <p>{a.message}</p>
+          <h2 className="section-heading">Gönderilen tavsiyeler</h2>
+          {advice.length === 0 ? (
+            <div className="card"><p className="empty">Henüz tavsiye gönderilmedi.</p></div>
+          ) : (
+            <div className="admin-list">
+              {advice.map((a) => (
+                <div className="admin-row" key={a.id}>
+                  <span className="advice-icon">💬</span>
+                  <div className="admin-info">
+                    <b>{nameOf(a.user_id)} <small className="muted">· {fmtDate(a.created_at)}</small></b>
+                    <p className="advice-text">{a.message}</p>
                   </div>
-                  <button className="btn-small btn-danger" onClick={() => deleteAdvice(a)}>Sil</button>
+                  <button type="button" className="link-btn danger" onClick={() => deleteAdvice(a)}>Sil</button>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>
