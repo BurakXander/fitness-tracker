@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import AuthBrand from '../components/AuthBrand'
+import PasswordInput from '../components/PasswordInput'
 
 export default function Login() {
   const { signIn, session } = useAuth()
@@ -45,14 +47,18 @@ export default function Login() {
 
   return (
     <div className="auth-page">
+      <AuthBrand />
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>💪 FitTrack</h1>
+        <div className="auth-logo auth-logo-mobile">💪 FitTrack</div>
+        <h1 className="auth-title">Tekrar hoş geldin</h1>
         <p className="subtitle">Hesabına giriş yap</p>
 
         {serverError && <div className="alert alert-error">{serverError}</div>}
 
-        <label>E-posta</label>
+        <label htmlFor="login-email">E-posta</label>
         <input
+          id="login-email"
+          autoComplete="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -61,16 +67,17 @@ export default function Login() {
         />
         {errors.email && <span className="field-error">{errors.email}</span>}
 
-        <label>Şifre</label>
-        <input
-          type="password"
+        <label htmlFor="login-password">Şifre</label>
+        <PasswordInput
+          id="login-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className={errors.password ? 'invalid' : ''}
+          invalid={errors.password}
           placeholder="••••••••"
+          autoComplete="current-password"
         />
         {errors.password && <span className="field-error">{errors.password}</span>}
-        <p className="switch" style={{ textAlign: 'right', marginTop: 8 }}>
+        <p className="forgot-link">
           <Link to="/forgot-password">Şifreni mi unuttun?</Link>
         </p>
 
@@ -84,4 +91,4 @@ export default function Login() {
       </form>
     </div>
   )
-}
+}

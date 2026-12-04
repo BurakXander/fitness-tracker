@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import AuthBrand from '../components/AuthBrand'
+import PasswordInput from '../components/PasswordInput'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
@@ -17,8 +19,10 @@ export default function ResetPassword() {
   if (!session) {
     return (
       <div className="auth-page">
+        <AuthBrand />
         <div className="auth-card">
-          <h1>💪 FitTrack</h1>
+          <div className="auth-logo auth-logo-mobile">💪 FitTrack</div>
+          <h1 className="auth-title">Bağlantı geçersiz</h1>
           <div className="alert alert-error">Bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bir sıfırlama isteği gönder.</div>
           <p className="switch"><Link to="/forgot-password">Yeni bağlantı iste</Link></p>
         </div>
@@ -50,23 +54,25 @@ export default function ResetPassword() {
 
   return (
     <div className="auth-page">
+      <AuthBrand />
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>💪 FitTrack</h1>
-        <p className="subtitle">Yeni şifre belirle</p>
+        <div className="auth-logo auth-logo-mobile">💪 FitTrack</div>
+        <h1 className="auth-title">Yeni şifre belirle</h1>
+        <p className="subtitle">En az 8 karakter ve 1 rakam.</p>
 
         {serverError && <div className="alert alert-error">{serverError}</div>}
         {success && <div className="alert alert-success">{success}</div>}
 
         <label>Yeni şifre</label>
-        <input type="password" value={pw.password}
+        <PasswordInput value={pw.password} autoComplete="new-password"
           onChange={(e) => setPw({ ...pw, password: e.target.value })}
-          className={errors.password ? 'invalid' : ''} placeholder="En az 8 karakter, 1 rakam" />
+          invalid={errors.password} placeholder="En az 8 karakter, 1 rakam" />
         {errors.password && <span className="field-error">{errors.password}</span>}
 
         <label>Yeni şifre (tekrar)</label>
-        <input type="password" value={pw.confirm}
+        <PasswordInput value={pw.confirm} autoComplete="new-password"
           onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
-          className={errors.confirm ? 'invalid' : ''} />
+          invalid={errors.confirm} />
         {errors.confirm && <span className="field-error">{errors.confirm}</span>}
 
         <button type="submit" disabled={submitting || !!success}>
@@ -75,4 +81,4 @@ export default function ResetPassword() {
       </form>
     </div>
   )
-}
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AuthBrand from '../components/AuthBrand'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 
@@ -29,9 +30,11 @@ export default function ForgotPassword() {
 
   return (
     <div className="auth-page">
+      <AuthBrand />
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>💪 FitTrack</h1>
-        <p className="subtitle">Şifreni sıfırla</p>
+        <div className="auth-logo auth-logo-mobile">💪 FitTrack</div>
+        <h1 className="auth-title">Şifreni sıfırla</h1>
+        <p className="subtitle">E-postana bir sıfırlama bağlantısı gönderelim.</p>
 
         {error && <div className="alert alert-error">{error}</div>}
         {success && <div className="alert alert-success">{success}</div>}
@@ -48,4 +51,4 @@ export default function ForgotPassword() {
       </form>
     </div>
   )
-}
+}

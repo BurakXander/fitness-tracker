@@ -197,7 +197,7 @@ export default function Devices() {
                     <b>{d.name}</b>
                     <span className="muted">{d.device_type}</span>
                   </div>
-                  <label className="switch" title={d.connected ? 'Bağlantıyı kes' : 'Bağlan'}>
+                  <label className="toggle-switch" title={d.connected ? 'Bağlantıyı kes' : 'Bağlan'}>
                     <input type="checkbox" checked={d.connected} onChange={() => toggleConnection(d)}
                       aria-label={`${d.name} bağlantısı`} />
                     <span />

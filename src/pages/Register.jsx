@@ -1,6 +1,20 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import AuthBrand from '../components/AuthBrand'
+import PasswordInput from '../components/PasswordInput'
+
+// Basit şifre gücü: uzunluk, rakam, büyük harf, sembol
+const strength = (pw) => {
+  if (!pw) return 0
+  let s = 0
+  if (pw.length >= 8) s++
+  if (/\d/.test(pw)) s++
+  if (/[A-ZÇĞİÖŞÜ]/.test(pw)) s++
+  if (/[^A-Za-z0-9ÇĞİÖŞÜçğıöşü]/.test(pw) || pw.length >= 12) s++
+  return s
+}
+const STRENGTH_LABEL = ['', 'Zayıf', 'Orta', 'İyi', 'Güçlü']
 
 export default function Register() {
   const { signUp, session } = useAuth()
@@ -49,26 +63,46 @@ export default function Register() {
     else setSuccess('Kayıt başarılı! E-postanı onayladıktan sonra giriş yapabilirsin.')
   }
 
+  const AUTOCOMPLETE = { fullName: 'name', email: 'email', password: 'new-password', confirm: 'new-password' }
+
   const field = (name, label, type = 'text', placeholder = '') => (
     <>
-      <label>{label}</label>
-      <input
-        name={name}
-        type={type}
-        value={form[name]}
-        onChange={change}
-        className={errors[name] ? 'invalid' : ''}
-        placeholder={placeholder}
-      />
+      <label htmlFor={`reg-${name}`}>{label}</label>
+      {type === 'password' ? (
+        <PasswordInput
+          id={`reg-${name}`}
+          name={name}
+          value={form[name]}
+          onChange={change}
+          invalid={errors[name]}
+          placeholder={placeholder}
+          autoComplete={AUTOCOMPLETE[name]}
+        />
+      ) : (
+        <input
+          id={`reg-${name}`}
+          name={name}
+          type={type}
+          value={form[name]}
+          onChange={change}
+          className={errors[name] ? 'invalid' : ''}
+          placeholder={placeholder}
+          autoComplete={AUTOCOMPLETE[name]}
+        />
+      )}
       {errors[name] && <span className="field-error">{errors[name]}</span>}
     </>
   )
 
+  const level = strength(form.password)
+
   return (
     <div className="auth-page">
+      <AuthBrand />
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>💪 FitTrack</h1>
-        <p className="subtitle">Yeni hesap oluştur</p>
+        <div className="auth-logo auth-logo-mobile">💪 FitTrack</div>
+        <h1 className="auth-title">Hesap oluştur</h1>
+        <p className="subtitle">Birkaç saniyede başla, ücretsiz.</p>
 
         {serverError && <div className="alert alert-error">{serverError}</div>}
         {success && <div className="alert alert-success">{success}</div>}
@@ -76,6 +110,12 @@ export default function Register() {
         {field('fullName', 'Ad Soyad', 'text', 'Ad Soyad')}
         {field('email', 'E-posta', 'email', 'ornek@mail.com')}
         {field('password', 'Şifre', 'password', 'En az 8 karakter, 1 rakam')}
+        {form.password && (
+          <div className={`strength s${level}`} aria-live="polite">
+            <div className="strength-bars">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= level ? 'on' : ''} />)}</div>
+            <small>{STRENGTH_LABEL[level]}</small>
+          </div>
+        )}
         {field('confirm', 'Şifre (tekrar)', 'password', 'Şifreyi tekrar yazın')}
 
         <button type="submit" disabled={submitting}>
@@ -88,4 +128,4 @@ export default function Register() {
       </form>
     </div>
   )
-}
+}
