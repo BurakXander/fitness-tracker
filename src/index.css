@@ -712,3 +712,11 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .add-exercise { align-self: flex-start; margin-top: 10px; }
 @media (max-width: 420px) { .exercise-row { grid-template-columns: minmax(0, 1fr) 44px 50px 52px 30px; gap: 4px; } }
 .activities-page .type-grid { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------- Genel kontrol düzeltmeleri (mobil) ---------- */
+@media (max-width: 700px) {
+  .strategy-page .list-header, .goals-page .list-header { flex-direction: row; align-items: center; }
+  .checkin-card .list-header { flex-wrap: wrap; gap: 6px; }
+  .admin-tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .admin-tabs button { white-space: nowrap; padding: 8px 14px; }
+}
