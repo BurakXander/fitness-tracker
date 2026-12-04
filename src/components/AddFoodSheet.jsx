@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { FOODS } from '../data/foodDatabase'
+import { FOODS, CATEGORIES, SOURCES, POPULAR } from '../data/foodDatabase'
 
 const mealTypeOf = (h) =>
   h < 11 ? 'Kahvaltı' : h < 16 ? 'Öğle Yemeği' : h < 21 ? 'Akşam Yemeği' : 'Atıştırmalık'
 const r1 = (n) => Math.round(n * 10) / 10
 const norm = (s) => s.toLocaleLowerCase('tr')
+// Arama için Türkçe karakterleri sadeleştir: "kofte" yazınca "köfte" de bulunsun
+const fold = (s) =>
+  norm(s).replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
 const num = (v) => (v === '' ? 0 : Number(v))
 const pad = (h) => String(h).padStart(2, '0') + ':00'
 const qtyText = (n) => String(Number(Number(n).toFixed(2)))
@@ -49,6 +52,7 @@ export default function AddFoodSheet({
   const [tab, setTab] = useState(editing ? 'quick' : 'search')
   const [hour, setHour] = useState(initialHour)
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState(null)
   const [basket, setBasket] = useState([])
   const [detail, setDetail] = useState(null) // { food, qty, unit, error }
   const [quick, setQuick] = useState(
@@ -204,7 +208,8 @@ export default function AddFoodSheet({
   const allFoods = useMemo(() => {
     const lib = library.map((f) => ({ ...f, id: 'l-' + f.id, emoji: '⭐' }))
     const seen = new Set()
-    return [...lib, ...recent, ...FOODS].filter((f) => {
+    // Aynı isimde kayıt varsa öncelik: kendi kitaplığın > veritabanı > geçmiş öğünler
+    return [...lib, ...FOODS, ...recent].filter((f) => {
       const k = norm(f.name)
       if (seen.has(k)) return false
       seen.add(k)
@@ -213,7 +218,12 @@ export default function AddFoodSheet({
   }, [library, recent])
 
   const q = query.trim()
-  const results = q ? allFoods.filter((f) => norm(f.name).includes(norm(q))) : null
+  const results = q
+    ? allFoods.filter((f) => {
+        const hay = fold(f.name + ' ' + (f.keywords || ''))
+        return fold(q).split(/\s+/).every((w) => hay.includes(w))
+      })
+    : null
   const recentNames = new Set(recent.map((r) => norm(r.name)))
 
   const renderFood = (f, extra) => (
@@ -375,6 +385,14 @@ export default function AddFoodSheet({
                 {libItem?.favorite ? '♥' : '♡'} Favori
               </button>
 
+              {detail.food.per100 && (
+                <p className="food-source">
+                  100 g: {detail.food.per100.calories} kcal · {detail.food.per100.protein}P {detail.food.per100.fat}F {detail.food.per100.carbs}C
+                  <br />
+                  Kaynak: {SOURCES[detail.food.source]}
+                </p>
+              )}
+
               <div className="section-title">Hedeflere etkisi</div>
               <div className="impact">
                 {[
@@ -440,8 +458,21 @@ export default function AddFoodSheet({
                           {recent.slice(0, 8).map((f) => renderFood(f))}
                         </>
                       )}
-                      <div className="section-title">Yaygın yiyecekler</div>
-                      {FOODS.filter((f) => !recentNames.has(norm(f.name))).slice(0, 12).map((f) => renderFood(f))}
+                      <div className="section-title">Kategoriler</div>
+                      <div className="chip-scroll">
+                        <button type="button" className={`chip ${category === null ? 'active' : ''}`} onClick={() => setCategory(null)}>
+                          Yaygın
+                        </button>
+                        {Object.entries(CATEGORIES).map(([key, label]) => (
+                          <button key={key} type="button" className={`chip ${category === key ? 'active' : ''}`}
+                            onClick={() => setCategory(key)}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      {category === null
+                        ? POPULAR.filter((f) => !recentNames.has(norm(f.name))).slice(0, 15).map((f) => renderFood(f))
+                        : FOODS.filter((f) => f.category === category).map((f) => renderFood(f))}
                     </>
                   )}
                 </>
@@ -550,4 +581,4 @@ export default function AddFoodSheet({
       </div>
     </div>
   )
-}
+}

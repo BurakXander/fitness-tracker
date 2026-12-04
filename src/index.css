@@ -690,3 +690,5 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   .auth-brand { display: none; }
   .auth-logo-mobile { display: block; }
 }
+.food-source { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+.sheet-body .chip-scroll { padding-bottom: 6px; }
