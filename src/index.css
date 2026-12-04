@@ -400,3 +400,34 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .balance-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--c-protein); z-index: 1; }
 .goal-track { height: 10px; margin: 17px 0; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
 .goal-fill { height: 100%; background: var(--c-carbs); border-radius: 99px; transition: width 0.5s; }
+
+/* ---------- Dashboard: genel ---------- */
+.dashboard { max-width: 760px; margin: 0 auto; }
+.dash-head { margin-bottom: 12px; }
+.dash-head h1 { margin: 0; }
+.dash-head p { margin: 4px 0 0; }
+.dash-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 16px; margin: 0 0 12px; border-radius: var(--radius);
+  background: rgba(91, 141, 239, 0.12); border: 1px solid rgba(91, 141, 239, 0.35);
+  color: var(--text); text-decoration: none;
+}
+.dash-banner div { display: flex; flex-direction: column; gap: 2px; }
+.dash-banner span { color: var(--muted); font-size: 14px; }
+.dash-banner .chev { color: var(--text); }
+.tile-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 640px) { .tile-row { grid-template-columns: repeat(2, 1fr); } }
+.tile {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 14px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); text-decoration: none;
+}
+.tile:hover { background: var(--surface-2); }
+.tile span { color: var(--muted); font-size: 13px; }
+.tile b { font-size: 22px; }
+.tile small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.advice-card { margin: 0; }
+.advice-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.advice-row:last-child { border-bottom: none; }
+.advice-row p { margin: 0 0 4px; }
+.advice-icon { font-size: 20px; }
