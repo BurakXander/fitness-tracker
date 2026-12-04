@@ -500,3 +500,35 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .sheet-title { font-size: 17px; }
 .small-sheet .btn-row { margin-top: 0; }
 .small-sheet .btn-row .btn-block { margin-top: 0; flex: 1; }
+
+/* ---------- Aktiviteler ---------- */
+.activities-page { max-width: 760px; margin: 0 auto; }
+.week-summary .headline { margin-top: 4px; }
+.week-summary .headline div { flex-direction: row; align-items: baseline; gap: 6px; }
+.chip-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
+.chip-scroll::-webkit-scrollbar { display: none; }
+.chip-scroll .chip { white-space: nowrap; flex-shrink: 0; }
+.chip.active { background: #fff; color: #111; }
+.day-group { margin-bottom: 18px; }
+.day-group-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 8px; font-size: 14px; }
+.day-group-head b { text-transform: capitalize; }
+.activity-card {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 14px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); text-align: left;
+}
+.activity-card:hover { background: var(--surface-2); }
+.activity-icon { font-size: 26px; width: 44px; height: 44px; display: grid; place-items: center; background: var(--surface-2); border-radius: 14px; flex-shrink: 0; }
+.activity-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.activity-info .muted { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-kcal { display: flex; flex-direction: column; align-items: flex-end; }
+.activity-kcal b { font-size: 18px; color: var(--c-protein); }
+.activity-kcal small { color: var(--muted); font-size: 12px; }
+.type-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.type-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 14px; font-size: 12px;
+}
+.type-btn span { font-size: 22px; }
+.type-btn.active { background: #fff; color: #111; border-color: #fff; }
+@media (max-width: 420px) { .type-grid { grid-template-columns: repeat(2, 1fr); } }
