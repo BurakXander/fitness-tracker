@@ -303,3 +303,30 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .chip { padding: 8px 18px; background: var(--surface-3); color: var(--text); font-size: 14px; }
 .chip.active { background: #fff; color: #111; }
 .detail .btn-block { margin-top: 16px; }
+
+/* ---------- Strateji ---------- */
+.strategy-page { max-width: 720px; margin: 0 auto; }
+.strategy-page h1 { margin-bottom: 4px; }
+.stepper { display: flex; gap: 8px; margin: 20px 0 12px; }
+.step-dot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
+.step-dot span {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); border: 1px solid var(--border); font-weight: 700; font-size: 14px;
+}
+.step-dot small { font-size: 12px; }
+.step-dot.done span { background: var(--surface-3); color: var(--text); }
+.step-dot.current span { background: #fff; color: #111; border-color: #fff; }
+.step-dot.current small { color: var(--text); font-weight: 600; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 14px 16px; background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 14px;
+}
+.choice small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.choice:hover { background: var(--surface-3); }
+.choice.active { background: #fff; color: #111; border-color: #fff; }
+.choice.active small { color: #555; }
+.plan-summary { display: flex; flex-direction: column; margin: 8px 0; }
+.plan-summary div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.plan-summary span { color: var(--muted); }

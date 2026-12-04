@@ -14,6 +14,7 @@ import Admin from './pages/Admin'
 import Profile from './pages/Profile'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
+import Strategy from './pages/Strategy'
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/activities" element={<Activities />} />
         <Route path="/meals" element={<Meals />} />
+        <Route path="/strategy" element={<Strategy />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/devices" element={<Devices />} />
@@ -50,4 +52,4 @@ export default function App() {
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
-}
+}

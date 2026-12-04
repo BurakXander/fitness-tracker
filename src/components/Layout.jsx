@@ -5,6 +5,7 @@ const links = [
   { to: '/dashboard', label: 'Ana Sayfa' },
   { to: '/activities', label: 'Aktiviteler' },
   { to: '/meals', label: 'Beslenme' },
+  { to: '/strategy', label: 'Strateji' },
   { to: '/goals', label: 'Hedefler' },
   { to: '/progress', label: 'İlerleme' },
   { to: '/devices', label: 'Cihazlar' },
@@ -33,4 +34,4 @@ export default function Layout() {
       </main>
     </div>
   )
-}
+}
