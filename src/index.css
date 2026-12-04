@@ -330,3 +330,6 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .plan-summary { display: flex; flex-direction: column; margin: 8px 0; }
 .plan-summary div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .plan-summary span { color: var(--muted); }
+.checkin-card .list-header h2 { margin: 0; }
+.text-down { color: var(--c-kcal); }
+.text-up { color: var(--c-protein); }

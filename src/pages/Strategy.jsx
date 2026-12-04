@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { GOAL_TYPES, DIET_STYLES, calcMacroTargets } from '../utils/calculations'
+import CheckinCard from '../components/CheckinCard'
 
 const STEPS = ['Hedef', 'Hız', 'Diyet', 'Özet']
 
@@ -33,15 +34,20 @@ const DIET_NOTES = {
 
 export default function Strategy() {
   const { user, profile, refreshProfile } = useAuth()
-  const navigate = useNavigate()
-
-  const [step, setStep] = useState(0)
-  const [form, setForm] = useState({
+  const formFromProfile = () => ({
     goal_type: profile?.goal_type || 'maintain',
     target_weight_kg: profile?.target_weight_kg ?? '',
     weekly_rate_kg: Number(profile?.weekly_rate_kg) || 0.5,
     diet_style: profile?.diet_style || 'balanced',
   })
+
+  // Program bir kez kaydedildiyse sihirbaz yerine özet gösterilir
+  const hasProgram = Boolean(profile?.program_started_at)
+  const [editing, setEditing] = useState(false)
+  const showWizard = !hasProgram || editing
+
+  const [step, setStep] = useState(0)
+  const [form, setForm] = useState(formFromProfile)
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -112,6 +118,7 @@ export default function Strategy() {
         target_weight_kg: isMaintain || form.target_weight_kg === '' ? null : Number(form.target_weight_kg),
         weekly_rate_kg: isMaintain ? 0 : form.weekly_rate_kg,
         diet_style: form.diet_style,
+        program_started_at: profile?.program_started_at || new Date().toLocaleDateString('en-CA'),
       })
       .eq('id', user.id)
     setSaving(false)
@@ -121,13 +128,31 @@ export default function Strategy() {
       return
     }
     await refreshProfile()
-    navigate('/meals')
+    setEditing(false)
+    setStep(0)
+  }
+
+  const startEdit = () => {
+    setForm(formFromProfile())
+    setStep(0)
+    setError(null)
+    setEditing(true)
+  }
+
+  const cancelEdit = () => {
+    setForm(formFromProfile())
+    setError(null)
+    setEditing(false)
   }
 
   return (
     <div className="strategy-page">
       <h1>Strateji</h1>
-      <p className="muted">Hedefini seç, kalori ve makro hedeflerin buna göre hesaplansın.</p>
+      <p className="muted">
+        {showWizard
+          ? 'Hedefini seç, kalori ve makro hedeflerin buna göre hesaplansın.'
+          : 'Mevcut programın ve haftalık check-in.'}
+      </p>
 
       {missingProfile && (
         <div className="alert alert-warning">
@@ -136,6 +161,33 @@ export default function Strategy() {
         </div>
       )}
 
+      {!showWizard && (
+        <>
+          <div className="card">
+            <div className="list-header">
+              <h2>Programın</h2>
+              <button type="button" className="btn-small btn-secondary" onClick={startEdit}>
+                Programı düzenle
+              </button>
+            </div>
+            <div className="plan-summary">
+              <div><span>Hedef</span><b>{GOAL_TYPES[form.goal_type].label}</b></div>
+              {!isMaintain && (
+                <>
+                  <div><span>Hedef kilo</span><b>{form.target_weight_kg} kg</b></div>
+                  <div><span>Hız</span><b>{form.weekly_rate_kg} kg / hafta</b></div>
+                </>
+              )}
+              <div><span>Diyet</span><b>{DIET_STYLES[form.diet_style].label}</b></div>
+              {weeksToGoal && <div><span>Tahmini kalan süre</span><b>{weeksToGoal} hafta</b></div>}
+            </div>
+          </div>
+          <CheckinCard />
+        </>
+      )}
+
+      {showWizard && (
+      <>
       <div className="stepper">
         {STEPS.map((s, i) => (
           <div key={s} className={`step-dot ${i === step ? 'current' : ''} ${i < step ? 'done' : ''}`}>
@@ -249,6 +301,9 @@ export default function Strategy() {
         {error && <div className="field-error">{error}</div>}
 
         <div className="btn-row">
+          {editing && step === 0 && (
+            <button type="button" className="btn-secondary" onClick={cancelEdit}>Vazgeç</button>
+          )}
           {step > 0 && (
             <button type="button" className="btn-secondary" onClick={back}>Geri</button>
           )}
@@ -261,6 +316,8 @@ export default function Strategy() {
           )}
         </div>
       </div>
+      </>
+      )}
 
       <div className="card">
         <h2>Günlük hedeflerin</h2>
@@ -273,6 +330,7 @@ export default function Strategy() {
         <small className="muted">
           İdame: {preview.maintenance} kcal
           {preview.adjustment !== 0 && ` · günlük ${preview.adjustment > 0 ? '+' : ''}${preview.adjustment} kcal`}
+          {preview.checkin !== 0 && ` (check-in: ${preview.checkin > 0 ? '+' : ''}${preview.checkin})`}
         </small>
         {preview.limited && (
           <div className="alert alert-warning">

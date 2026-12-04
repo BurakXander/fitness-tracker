@@ -52,7 +52,9 @@ export function calcDailyAdjustment(profile) {
 export function calcMacroTargets(profile) {
   const t = calcDailyTarget(profile)
   const maintenance = t ? t.maintenance : 2200
-  const adjustment = calcDailyAdjustment(profile)
+  // Hedef farkı + haftalık check-in düzeltmesi
+  const checkin = Number(profile?.calorie_adjustment) || 0
+  const adjustment = calcDailyAdjustment(profile) + checkin
 
   // Kalori BMR'nin (ya da 1200'ün) altına düşmesin
   const floor = t ? Math.max(1200, t.bmr) : 1200
@@ -71,7 +73,68 @@ export function calcMacroTargets(profile) {
     carbs,
     maintenance,
     adjustment,
+    checkin,
     limited: maintenance + adjustment < floor,
     estimated: !t,
+  }
+}
+
+// ---------- Haftalık check-in ----------
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const MAX_STEP = 200 // bir check-in'de en fazla değişim (kcal)
+const MAX_TOTAL = 600 // toplam düzeltme sınırı (kcal)
+
+// Son check-in'den bu yana en az 7 gün geçti mi
+export function isCheckinDue(profile, now = new Date()) {
+  if (!profile?.last_checkin_at) return true
+  const last = new Date(profile.last_checkin_at + 'T12:00:00')
+  return now - last >= 7 * DAY_MS
+}
+
+// Kilo kayıtlarından haftalık değişim (kg/hafta), en küçük kareler eğimi
+export function calcWeeklyTrend(logs) {
+  const points = logs
+    .filter((l) => l.weight_kg && l.logged_at)
+    .map((l) => ({ x: new Date(l.logged_at).getTime() / DAY_MS, y: Number(l.weight_kg) }))
+  if (points.length < 2) return null
+
+  const span = Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x))
+  if (span < 6) return null // en az ~1 haftalık veri gerekli
+
+  const n = points.length
+  const mx = points.reduce((s, p) => s + p.x, 0) / n
+  const my = points.reduce((s, p) => s + p.y, 0) / n
+  const num = points.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0)
+  const den = points.reduce((s, p) => s + (p.x - mx) ** 2, 0)
+  if (den === 0) return null
+  return (num / den) * 7
+}
+
+// Check-in sonucu: beklenen ve gerçek hız, önerilen kalori değişimi
+export function calcCheckin(profile, logs) {
+  const actual = calcWeeklyTrend(logs)
+  const sign = GOAL_TYPES[profile?.goal_type]?.sign ?? 0
+  const expected = sign * (Number(profile?.weekly_rate_kg) || 0)
+  const current = Number(profile?.calorie_adjustment) || 0
+
+  if (actual === null) {
+    return { ready: false, actual: null, expected, change: 0, newAdjustment: current }
+  }
+
+  // Gerçek hız beklenenden yüksekse kalori azalır, düşükse artar.
+  // Kilo kaybı kısmen su olabileceği için farkın yarısı uygulanır.
+  const diff = actual - expected
+  let change = (-diff * KCAL_PER_KG) / 7 / 2
+  change = Math.max(-MAX_STEP, Math.min(MAX_STEP, change))
+  change = Math.round(change / 25) * 25
+
+  const newAdjustment = Math.max(-MAX_TOTAL, Math.min(MAX_TOTAL, current + change))
+  return {
+    ready: true,
+    actual: Math.round(actual * 100) / 100,
+    expected,
+    change: newAdjustment - current,
+    newAdjustment,
   }
 }
