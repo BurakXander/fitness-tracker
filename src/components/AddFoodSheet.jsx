@@ -361,7 +361,7 @@ export default function AddFoodSheet({
               <option key={h} value={h}>{pad(h)}</option>
             ))}
           </select>
-          <div className="pill-counter">{projected} / {targets.calories}</div>
+          <div className="pill-counter">{projected}{targets && ` / ${targets.calories}`}</div>
         </div>
 
         {!editing && !detail && (
@@ -401,6 +401,7 @@ export default function AddFoodSheet({
                 </p>
               )}
 
+              {targets && <>
               <div className="section-title">Hedeflere etkisi</div>
               <div className="impact">
                 {[
@@ -420,6 +421,7 @@ export default function AddFoodSheet({
                   )
                 })}
               </div>
+              </>}
 
               <div className="section-title">Miktar</div>
               <div className="amount-row">

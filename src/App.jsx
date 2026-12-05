@@ -1,22 +1,25 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Dashboard from './pages/Dashboard'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
-import Activities from './pages/Activities'
-import Meals from './pages/Meals'
-import Goals from './pages/Goals'
-import Progress from './pages/Progress'
-import Devices from './pages/Devices'
-import Admin from './pages/Admin'
-import Profile from './pages/Profile'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
-import Strategy from './pages/Strategy'
+
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Activities = lazy(() => import('./pages/Activities'))
+const Meals = lazy(() => import('./pages/Meals'))
+const Goals = lazy(() => import('./pages/Goals'))
+const Progress = lazy(() => import('./pages/Progress'))
+const Devices = lazy(() => import('./pages/Devices'))
+const Admin = lazy(() => import('./pages/Admin'))
+const Profile = lazy(() => import('./pages/Profile'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const Strategy = lazy(() => import('./pages/Strategy'))
 
 export default function App() {
   return (
+    <Suspense fallback={<div className="center-screen">Sayfa yükleniyor...</div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -50,5 +53,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
+    </Suspense>
   )
 }

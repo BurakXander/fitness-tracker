@@ -11,7 +11,7 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 - **Beslenme (diyet) kaydı:** Haftalık görünümde öğün kaydı, yiyecek veritabanı, kendi yiyeceklerini ekleme, favoriler, kalori ve makro (protein/yağ/karbonhidrat) değerleri; CSV dışa aktarma.
 - **Hedefler:** Hedef oluşturma, ilerleme güncelleme, süresi dolan hedef uyarısı.
 - **İlerleme raporları:** Kilo, kalori ve aktivite grafikleri (Recharts), kilo kaydı.
-- **Giyilebilir cihazlar:** Fitbit, Apple Watch, Garmin ve Samsung Galaxy Watch bağlama. Senkronizasyon **simülasyondur**: gerçek cihaz API'si yerine rastgele örnek aktiviteler üretilir.
+- **Giyilebilir cihazlar:** Fitbit, Apple Watch, Garmin ve Samsung Galaxy Watch için simülasyon. Senkronizasyon rastgele örnek aktiviteler oluşturur; gerçek cihazlara veya API'lerine bağlanmaz.
 - **Ana sayfa:** Günlük özet, VKİ, günlük kalori ihtiyacı (Mifflin-St Jeor) ve koçtan gelen tavsiyeler.
 - **Admin paneli:** Kullanıcı rollerini değiştirme, aktivite kayıtlarını yönetme, kullanıcılara kişisel tavsiye yazma.
 
@@ -19,7 +19,7 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 
 | Rol | Yetkiler |
 |---|---|
-| `user` | Kendi profilini, aktivitelerini, yemeklerini, hedeflerini, kilo kayıtlarını ve cihazlarını yönetir. |
+| `user` | Kendi profilini, aktivitelerini, yemeklerini, hedeflerini, kilo kayıtlarını ve simüle edilen cihazlarını yönetir. |
 | `admin` | Kullanıcıların rolünü değiştirir, aktivite kayıtlarını yönetir, tavsiye ekler/siler. Admin paneline yalnızca bu rol girebilir. |
 
 Rol bilgisi `profiles.role` alanında tutulur. Sayfa erişimi `ProtectedRoute` bileşeniyle kontrol edilir.
@@ -69,7 +69,7 @@ src/
   components/         Layout, ProtectedRoute, ErrorBoundary, AddFoodSheet
   context/            AuthContext (oturum, profil, rol bilgisi)
   pages/              Login, Register, Dashboard, Activities, Meals, Goals,
-                      Progress, Devices, Profile, Admin, şifre sıfırlama sayfaları
+                      Progress, Strategy, Devices, Profile, Admin, şifre sıfırlama sayfaları
   lib/                supabaseClient (Supabase bağlantısı)
   utils/              calculations (BMR, kalori, makro hesapları), exportCsv
   data/               foodDatabase (hazır yiyecek listesi)
@@ -79,8 +79,12 @@ src/
 
 1. `AuthProvider` oturumu dinler ve giriş yapan kullanıcının profilini (rol dahil) `profiles` tablosundan alır.
 2. `ProtectedRoute` oturumu olmayanları giriş sayfasına, admin olmayanları admin sayfasından ana sayfaya yönlendirir.
-3. Sayfalar verileri `supabase` istemcisiyle okur ve yazar (ekleme, listeleme, güncelleme, silme) ve her sorguyu giriş yapan kullanıcının kimliğine göre filtreler.
+3. Sayfalar verileri `supabase` istemcisiyle okur ve yazar. Kullanıcı sayfaları kendi kayıtlarını ister; admin paneli ise uygun veritabanı yetkileriyle diğer kullanıcıların kayıtlarını da ister.
 4. Formlar kaydetmeden önce doğrulanır; hata ve başarı durumları uyarı kutularıyla, silme işlemleri onay penceresiyle bildirilir.
+
+## Sağlık hesapları
+
+Kalori, enerji harcaması ve VKİ değerleri tahmindir; tıbbi tavsiye değildir. Kişisel değerlendirme için doktora veya diyetisyene danışın. Uygulama yalnızca doğum yılını sakladığından kesin yaş hesaplanamaz: 18 yaş altında olma ihtimali varsa, 18 yaşına girilen yıl boyunca veya doğum yılı eksikse yetişkin kalori/makro hedefleri, strateji önerileri ve VKİ gizlenir. Yemek ve aktivite kaydı kullanılabilir.
 
 ## Ekip
 

@@ -199,8 +199,8 @@ export default function Meals() {
       <div className="week-strip">
         {week.map((d) => {
           const kcal = dayKcal(d)
-          const pct = Math.min(100, Math.round((kcal / targets.calories) * 100))
-          const over = kcal > targets.calories * 1.1
+          const pct = targets ? Math.min(100, Math.round((kcal / targets.calories) * 100)) : 0
+          const over = targets && kcal > targets.calories * 1.1
           const future = d > today()
           return (
             <button key={d} className="day-btn" disabled={future} onClick={() => setSelectedDate(d)}>
@@ -221,22 +221,22 @@ export default function Meals() {
       <div className="macro-rows">
         {macroRows.map((r) => {
           const value = Math.round(totals[r.key])
-          const target = targets[r.key]
-          const pct = Math.min(100, Math.round((value / target) * 100))
+          const target = targets?.[r.key]
+          const pct = target ? Math.min(100, Math.round((value / target) * 100)) : 0
           return (
-            <div key={r.key} className={`macro ${value > target * 1.1 ? 'over' : ''}`}>
+            <div key={r.key} className={`macro ${target && value > target * 1.1 ? 'over' : ''}`}>
               <span className="macro-text">
-                <b style={{ color: r.color }}>{r.label}</b> {value} / {target}
+                <b style={{ color: r.color }}>{r.label}</b> {value}{target != null && ` / ${target}`}
               </span>
-              <div className="macro-bar">
+              {target != null && <div className="macro-bar">
                 <div className="macro-fill" style={{ width: `${pct}%`, background: r.color }} />
-              </div>
+              </div>}
             </div>
           )
         })}
       </div>
 
-      {targets.estimated && (
+      {targets?.estimated && (
         <small className="muted">
           Hedefler tahmini. <Link to="/profile">Profilini doldur</Link>, sana özel hesaplansın.
         </small>
