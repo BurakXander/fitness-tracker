@@ -48,14 +48,20 @@ export default function InsightsGrid() {
   const { user, profile } = useAuth()
   const [meals, setMeals] = useState(null)
   const [weights, setWeights] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     Promise.all([
       supabase.from('meals').select('meal_date, calories').eq('user_id', user.id).gte('meal_date', daysAgo(13)),
       supabase.from('weight_logs').select('weight_kg, logged_at').eq('user_id', user.id).order('logged_at', { ascending: true }),
     ]).then(([m, w]) => {
-      setMeals(m.data || [])
-      setWeights(w.data || [])
+      const err = m.error || w.error
+      if (err) {
+        setError('Analiz verileri yüklenemedi: ' + err.message)
+        return
+      }
+      setMeals(m.data)
+      setWeights(w.data)
     })
   }, [user.id])
 
@@ -105,6 +111,7 @@ export default function InsightsGrid() {
     return { expenditure, fromData, weekWeights, latest, weekIntake, balance, progress, target }
   }, [meals, weights, profile])
 
+  if (error) return <div className="alert alert-error">{error}</div>
   if (!stats) return null
 
   return (

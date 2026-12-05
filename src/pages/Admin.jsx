@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
@@ -43,30 +43,31 @@ export default function Admin() {
   const [adviceErrors, setAdviceErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  const showMessage = (type, text) => {
+  const showMessage = useCallback((type, text) => {
     setMessage({ type, text })
     setTimeout(() => setMessage(null), 4000)
-  }
+  }, [])
 
-  const load = async () => {
-    const [u, a, v] = await Promise.all([
+  const load = useCallback(() => {
+    return Promise.all([
       supabase.from('profiles').select('*').order('created_at', { ascending: false }),
       supabase.from('activities').select('*').order('activity_date', { ascending: false }).order('id', { ascending: false }).limit(200),
       supabase.from('advice').select('*').order('created_at', { ascending: false }),
-    ])
-    const err = u.error || a.error || v.error
-    if (err) showMessage('error', 'Veriler yüklenemedi: ' + err.message)
-    else {
-      setUsers(u.data)
-      setActivities(a.data)
-      setAdvice(v.data)
-    }
-    setLoading(false)
-  }
+    ]).then(([u, a, v]) => {
+      const err = u.error || a.error || v.error
+      if (err) showMessage('error', 'Veriler yüklenemedi: ' + err.message)
+      else {
+        setUsers(u.data)
+        setActivities(a.data)
+        setAdvice(v.data)
+      }
+      setLoading(false)
+    })
+  }, [showMessage])
 
   useEffect(() => {
     load()
-  }, [])
+  }, [load])
 
   const nameOf = (id) => {
     const p = users.find((x) => x.id === id)

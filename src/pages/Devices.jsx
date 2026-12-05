@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
@@ -44,21 +44,22 @@ export default function Devices() {
   const [syncingId, setSyncingId] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
 
-  const load = async () => {
-    const { data, error } = await supabase
+  const load = useCallback(() => {
+    return supabase
       .from('devices')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: true })
-    if (error) setMessage({ type: 'error', text: 'Cihazlar yüklenemedi: ' + error.message })
-    else setDevices(data)
-    setLoading(false)
-  }
+      .then(({ data, error }) => {
+        if (error) setMessage({ type: 'error', text: 'Cihazlar yüklenemedi: ' + error.message })
+        else setDevices(data)
+        setLoading(false)
+      })
+  }, [user.id])
 
   useEffect(() => {
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [load])
 
   const showMessage = (type, text) => {
     setMessage({ type, text })
@@ -160,8 +161,13 @@ export default function Devices() {
       showMessage('error', 'Senkronizasyon başarısız: ' + error.message)
       return
     }
-    await supabase.from('devices').update({ last_sync: new Date().toISOString() }).eq('id', d.id)
+    const { error: syncError } = await supabase.from('devices').update({ last_sync: new Date().toISOString() }).eq('id', d.id)
     setSyncingId(null)
+    if (syncError) {
+      showMessage('error', `Aktiviteler aktarıldı, ancak senkronizasyon tarihi güncellenemedi: ${syncError.message}`)
+      load()
+      return
+    }
     showMessage('success', `Senkronizasyon tamam: ${count} yeni aktivite aktarıldı. Aktiviteler sayfasından görebilirsin.`)
     load()
   }

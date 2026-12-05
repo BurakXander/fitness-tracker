@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, ComposedChart, ReferenceLine,
   XAxis, YAxis, CartesianGrid, Tooltip,
@@ -78,18 +78,17 @@ export default function Progress() {
   const [formError, setFormError] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  const showMessage = (type, text) => {
+  const showMessage = useCallback((type, text) => {
     setMessage({ type, text })
     setTimeout(() => setMessage(null), 4000)
-  }
+  }, [])
 
   const from = useMemo(() => {
     const r = RANGES.find((x) => x.key === range)
     return r.days ? daysAgo(r.days - 1) : null
   }, [range])
 
-  const load = async () => {
-    setLoading(true)
+  const load = useCallback(() => {
     let m = supabase.from('meals').select('meal_date, calories').eq('user_id', user.id)
     let a = supabase.from('activities').select('*').eq('user_id', user.id)
     if (from) {
@@ -99,21 +98,21 @@ export default function Progress() {
     // Trend doğru hesaplansın diye kilo kayıtlarının hepsi çekilir
     const w = supabase.from('weight_logs').select('*').eq('user_id', user.id)
       .order('logged_at', { ascending: true }).order('id', { ascending: true })
-    const [mr, ar, wr] = await Promise.all([m, a, w])
-    const err = mr.error || ar.error || wr.error
-    if (err) showMessage('error', 'Veriler yüklenemedi: ' + err.message)
-    else {
-      setMeals(mr.data)
-      setActivities(ar.data)
-      setWeights(wr.data)
-    }
-    setLoading(false)
-  }
+    return Promise.all([m, a, w]).then(([mr, ar, wr]) => {
+      const err = mr.error || ar.error || wr.error
+      if (err) showMessage('error', 'Veriler yüklenemedi: ' + err.message)
+      else {
+        setMeals(mr.data)
+        setActivities(ar.data)
+        setWeights(wr.data)
+      }
+      setLoading(false)
+    })
+  }, [from, showMessage, user.id])
 
   useEffect(() => {
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from])
+  }, [load])
 
   // Son kilo kaydını profile yaz
   const syncProfileWeight = async () => {
@@ -172,6 +171,7 @@ export default function Progress() {
     showMessage('success', form.id ? 'Kayıt güncellendi.' : 'Kilo kaydedildi.')
     setSheetOpen(false)
     await syncProfileWeight()
+    setLoading(true)
     load()
   }
 
@@ -183,6 +183,7 @@ export default function Progress() {
       showMessage('success', 'Kayıt silindi.')
       setSheetOpen(false)
       await syncProfileWeight()
+      setLoading(true)
       load()
     }
   }
@@ -335,7 +336,12 @@ export default function Progress() {
 
         <div className="range-pills">
           {RANGES.map((r) => (
-            <button key={r.key} type="button" className={range === r.key ? 'on' : ''} onClick={() => setRange(r.key)}>
+            <button key={r.key} type="button" className={range === r.key ? 'on' : ''} onClick={() => {
+              if (range !== r.key) {
+                setLoading(true)
+                setRange(r.key)
+              }
+            }}>
               {r.label}
             </button>
           ))}

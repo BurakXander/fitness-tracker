@@ -35,6 +35,7 @@ export default function Dashboard() {
   const { user, profile } = useAuth()
   const [data, setData] = useState({ acts: [], goals: [], advice: [] })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const load = async () => {
@@ -43,7 +44,9 @@ export default function Dashboard() {
         supabase.from('goals').select('*').eq('user_id', user.id).eq('status', 'active'),
         supabase.from('advice').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
       ])
-      setData({ acts: a.data || [], goals: g.data || [], advice: v.data || [] })
+      const err = a.error || g.error || v.error
+      if (err) setError('Ana sayfa verileri yüklenemedi: ' + err.message)
+      else setData({ acts: a.data, goals: g.data, advice: v.data })
       setLoading(false)
     }
     load()
@@ -64,6 +67,7 @@ export default function Dashboard() {
         <h1>Ana Sayfa</h1>
         <p className="muted">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
       </div>
+      {error && <div className="alert alert-error">{error}</div>}
 
       {(!profile?.height_cm || !profile?.weight_kg) && (
         <div className="alert alert-warning">
@@ -100,7 +104,7 @@ export default function Dashboard() {
       <NutritionCard targets={calcMacroTargets(profile)} />
       <InsightsGrid />
 
-      {!loading && (
+      {!loading && !error && (
         <>
           <section className="insights">
             <h2 className="section-heading">Aktivite ve hedefler</h2>
