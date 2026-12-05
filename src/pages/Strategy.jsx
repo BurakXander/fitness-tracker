@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { GOAL_TYPES, DIET_STYLES, calcMacroTargets } from '../utils/calculations'
+import { GOAL_TYPES, DIET_STYLES, calcMacroTargets, isConfirmedAdult } from '../utils/calculations'
 import CheckinCard from '../components/CheckinCard'
 
 const STEPS = ['Hedef', 'Hız', 'Diyet', 'Özet']
@@ -143,6 +143,18 @@ export default function Strategy() {
     setForm(formFromProfile())
     setError(null)
     setEditing(false)
+  }
+
+  if (!isConfirmedAdult(profile)) {
+    return (
+      <div className="strategy-page">
+        <h1>Strateji</h1>
+        <div className="alert alert-warning">
+          Yetişkinlere yönelik kalori ve makro programı, yaş doğum yılından kesinleşmediğinde kullanılamaz.
+          Beslenme ve kilo hedefleri için bir doktora veya diyetisyene danış. <Link to="/profile">Profilini kontrol et</Link>.
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -332,9 +344,10 @@ export default function Strategy() {
           {preview.adjustment !== 0 && ` · günlük ${preview.adjustment > 0 ? '+' : ''}${preview.adjustment} kcal`}
           {preview.checkin !== 0 && ` (check-in: ${preview.checkin > 0 ? '+' : ''}${preview.checkin})`}
         </small>
+        <small className="muted">Kalori ve makro değerleri tahmindir; tıbbi tavsiye değildir.</small>
         {preview.limited && (
           <div className="alert alert-warning">
-            Seçtiğin hız çok yüksek. Sağlığın için kalori, güvenli alt sınırda tutuldu.
+            Seçtiğin hız nedeniyle hedef, uygulamanın hesaplama sınırına ayarlandı. Bu sınırın senin için güvenli olduğu garanti edilemez; bir uzmana danış.
           </div>
         )}
       </div>

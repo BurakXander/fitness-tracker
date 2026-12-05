@@ -11,7 +11,7 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 - **Diet logging:** Weekly meal log, food database, custom foods, favorites, calorie and macro (protein/fat/carbs) values; CSV export.
 - **Goals:** Create goals, update progress, overdue goal warnings.
 - **Progress reports:** Weight, calorie and activity charts (Recharts) and weight logging.
-- **Wearable devices:** Connect Fitbit, Apple Watch, Garmin and Samsung Galaxy Watch. Syncing is a **simulation**: random sample activities are generated instead of calling a real device API.
+- **Wearable devices:** Manage simulated Fitbit, Apple Watch, Garmin and Samsung Galaxy Watch devices. Sync generates random sample activities; it does not connect to real devices or their APIs.
 - **Dashboard:** Daily summary, BMI, daily calorie need (Mifflin-St Jeor) and advice from the coach.
 - **Admin panel:** Change user roles, manage activity logs and write personal advice for users.
 
@@ -19,7 +19,7 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 
 | Role | Permissions |
 |---|---|
-| `user` | Manages their own profile, activities, meals, goals, weight logs and devices. |
+| `user` | Manages their own profile, activities, meals, goals, weight logs and simulated devices. |
 | `admin` | Changes user roles, manages activity logs, adds/deletes advice. Only this role can open the admin panel. |
 
 The role is stored in the `profiles.role` field. Page access is controlled by the `ProtectedRoute` component.
@@ -58,7 +58,7 @@ Requirements: [Node.js](https://nodejs.org) (current LTS) and a [Supabase](https
    npm run dev
    ```
 
-Other commands: `npm run build` (production build), `npm run preview` (preview the build), `npm run lint` (code linting).
+Other commands: `npm run build` (production build), `npm run preview` (preview the build), `npm run lint` (code linting), `npm test` (run tests).
 
 ## Project structure
 
@@ -69,7 +69,7 @@ src/
   components/         Layout, ProtectedRoute, ErrorBoundary, AddFoodSheet
   context/            AuthContext (session, profile, role)
   pages/              Login, Register, Dashboard, Activities, Meals, Goals,
-                      Progress, Devices, Profile, Admin, password reset pages
+                      Progress, Strategy, Devices, Profile, Admin, password reset pages
   lib/                supabaseClient (Supabase connection)
   utils/              calculations (BMR, calorie, macro calculations), exportCsv
   data/               foodDatabase (built-in food list)
@@ -79,8 +79,12 @@ src/
 
 1. `AuthProvider` listens to the session and loads the signed-in user's profile (including role) from the `profiles` table.
 2. `ProtectedRoute` redirects users without a session to the login page, and non-admins away from the admin page to the dashboard.
-3. Pages read and write data with the `supabase` client (create, read, update, delete) and filter each query by the signed-in user's id.
+3. Pages read and write data with the `supabase` client. User pages request their own records; the admin panel requests records across users and requires appropriate database permissions.
 4. Forms are validated before saving; errors and successes are shown with alert boxes, and deletions are confirmed with a confirmation dialog.
+
+## Health estimates
+
+Calorie, energy expenditure and BMI values are estimates, not medical advice. Consult a doctor or dietitian for individual guidance. The app stores only birth year, so it cannot determine an exact age: adult calorie and macro targets, strategy recommendations and BMI are hidden when the user may be under 18, including throughout the year they turn 18 or if birth year is missing. Meal and activity logging remain available.
 
 ## Team
 

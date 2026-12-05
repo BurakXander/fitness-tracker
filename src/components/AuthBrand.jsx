@@ -2,7 +2,7 @@
 const FEATURES = [
   { icon: '🎯', title: 'Sana özel hedefler', text: 'Hedefine göre kalori ve makro hesabı' },
   { icon: '📈', title: 'Kilo trendi', text: 'Haftalık check-in ile otomatik ayar' },
-  { icon: '⌚', title: 'Cihaz senkronizasyonu', text: 'Fitbit, Apple Watch, Garmin ve daha fazlası' },
+  { icon: '⌚', title: 'Cihaz senkronizasyonu', text: 'Örnek aktivitelerle simülasyon' },
 ]
 
 export default function AuthBrand() {

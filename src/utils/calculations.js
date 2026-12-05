@@ -24,6 +24,12 @@ export const DIET_STYLES = {
 // 1 kg vücut yağı yaklaşık 7700 kcal
 const KCAL_PER_KG = 7700
 
+// Birth year alone cannot confirm adulthood during the year someone turns 18.
+export function isConfirmedAdult(profile, now = new Date()) {
+  const year = Number(profile?.birth_year)
+  return Number.isInteger(year) && year >= 1900 && now.getFullYear() - year >= 19
+}
+
 // Mifflin-St Jeor denklemi
 export function calcBMR(weightKg, heightCm, age, gender) {
   const base = 10 * weightKg + 6.25 * heightCm - 5 * age
@@ -31,7 +37,7 @@ export function calcBMR(weightKg, heightCm, age, gender) {
 }
 
 export function calcDailyTarget(profile) {
-  if (!profile) return null
+  if (!isConfirmedAdult(profile)) return null
   const { weight_kg, height_cm, birth_year, gender, activity_level } = profile
   if (!weight_kg || !height_cm || !birth_year || !gender) return null
 
@@ -50,6 +56,7 @@ export function calcDailyAdjustment(profile) {
 }
 
 export function calcMacroTargets(profile) {
+  if (!isConfirmedAdult(profile)) return null
   const t = calcDailyTarget(profile)
   const maintenance = t ? t.maintenance : 2200
   // Hedef farkı + haftalık check-in düzeltmesi
