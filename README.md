@@ -58,7 +58,7 @@ Requirements: [Node.js](https://nodejs.org) (current LTS) and a [Supabase](https
    npm run dev
    ```
 
-Other commands: `npm run build` (production build), `npm run preview` (preview the build), `npm run lint` (code linting).
+Other commands: `npm run build` (production build), `npm run preview` (preview the build), `npm run lint` (code linting), `npm test` (run tests).
 
 ## Project structure
 

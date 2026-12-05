@@ -59,6 +59,7 @@ export default function Dashboard() {
   const overdue = data.goals.filter((g) => g.deadline && g.deadline < today()).length
   const adult = isConfirmedAdult(profile)
   const bmi = adult ? bmiInfo(Number(profile?.weight_kg), Number(profile?.height_cm)) : null
+  const macroTargets = calcMacroTargets(profile)
   const firstName = (profile?.full_name || '').split(' ')[0]
   const checkinDue = adult && profile?.program_started_at && isCheckinDue(profile)
 
@@ -102,8 +103,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      <NutritionCard targets={calcMacroTargets(profile)} />
-      {calcMacroTargets(profile)?.estimated && (
+      <NutritionCard targets={macroTargets} />
+      {macroTargets?.estimated && (
         <small className="muted">Hedefler eksik profil bilgileriyle varsayılan değerlerden tahmin edilmiştir. <Link to="/profile">Profilini tamamla.</Link></small>
       )}
       <InsightsGrid />

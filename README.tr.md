@@ -58,7 +58,7 @@ Gereksinim: [Node.js](https://nodejs.org) (güncel LTS) ve bir [Supabase](https:
    npm run dev
    ```
 
-Diğer komutlar: `npm run build` (üretim derlemesi), `npm run preview` (derlemeyi önizleme), `npm run lint` (kod denetimi).
+Diğer komutlar: `npm run build` (üretim derlemesi), `npm run preview` (derlemeyi önizleme), `npm run lint` (kod denetimi), `npm test` (testleri çalıştırma).
 
 ## Proje yapısı
 

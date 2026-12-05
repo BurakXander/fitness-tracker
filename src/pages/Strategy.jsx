@@ -344,6 +344,7 @@ export default function Strategy() {
           {preview.adjustment !== 0 && ` · günlük ${preview.adjustment > 0 ? '+' : ''}${preview.adjustment} kcal`}
           {preview.checkin !== 0 && ` (check-in: ${preview.checkin > 0 ? '+' : ''}${preview.checkin})`}
         </small>
+        <small className="muted">Kalori ve makro değerleri tahmindir; tıbbi tavsiye değildir.</small>
         {preview.limited && (
           <div className="alert alert-warning">
             Seçtiğin hız nedeniyle hedef, uygulamanın hesaplama sınırına ayarlandı. Bu sınırın senin için güvenli olduğu garanti edilemez; bir uzmana danış.

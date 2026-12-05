@@ -351,9 +351,9 @@ export default function Activities() {
             <div className="sheet-body">
               {isDevice ? (
                 <div className="info-box">
-                  <b>Önceden aktarılmış kayıt</b>
+                  <b>Cihazdan aktarılan kayıt (simülasyon)</b>
                   <p>
-                    Bu eski kayıt düzenlenemez, istersen silebilirsin: {form.type}, {form.duration_min} dk, {form.calories_burned} kcal.
+                    Bu cihaz kaydı düzenlenemez, istersen silebilirsin: {form.type}, {form.duration_min} dk, {form.calories_burned} kcal.
                   </p>
                 </div>
               ) : (
