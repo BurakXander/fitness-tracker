@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { calcDailyTarget, calcWeeklyTrend } from '../utils/calculations'
+import { calcDailyTarget, calcWeeklyTrend, isConfirmedAdult } from '../utils/calculations'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const fmt = (d) => d.toLocaleDateString('en-CA')
@@ -80,7 +80,7 @@ export default function InsightsGrid() {
     const trend = calcWeeklyTrend(recentWeights) // kg/hafta
     let expenditure = formula
     let fromData = false
-    if (trend !== null && loggedDays.length >= 7) {
+    if (isConfirmedAdult(profile) && trend !== null && loggedDays.length >= 7) {
       const avgIntake = loggedDays.reduce((s, d) => s + intake[d], 0) / loggedDays.length
       expenditure = Math.round(avgIntake - (trend * KCAL_PER_KG) / 7)
       fromData = true

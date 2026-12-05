@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { ACTIVITY_LEVELS, calcDailyTarget } from '../utils/calculations'
+import { ACTIVITY_LEVELS, calcDailyTarget, isConfirmedAdult } from '../utils/calculations'
 
 export default function Profile() {
   const { user, profile, isAdmin, refreshProfile, signOut } = useAuth()
@@ -83,7 +83,7 @@ export default function Profile() {
 
   // Kaydedilmiş profile göre hesaplanan değerler
   const target = calcDailyTarget(profile)
-  const bmi = profile?.weight_kg && profile?.height_cm
+  const bmi = isConfirmedAdult(profile) && profile?.weight_kg && profile?.height_cm
     ? (profile.weight_kg / Math.pow(profile.height_cm / 100, 2)).toFixed(1)
     : null
   const initials = (profile?.full_name || '?')
@@ -112,6 +112,7 @@ export default function Profile() {
         <div className="tile"><span>Günlük idame</span><b>{target ? target.maintenance : '-'} <small>kcal</small></b></div>
         <div className="tile"><span>VKİ</span><b>{bmi ?? '-'}</b></div>
       </div>
+      <small className="muted">Metabolizma, günlük ihtiyaç ve VKİ değerleri yaklaşık sonuçlardır; yaş doğum yılına göre tahmin edilir.</small>
 
       <form className="card" onSubmit={saveProfile} noValidate>
         <h2>Kişisel bilgiler</h2>

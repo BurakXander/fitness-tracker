@@ -90,6 +90,16 @@ export default function NutritionCard({ targets }) {
   const day = totalsFor(today())
   const sel = totalsFor(selected)
 
+  if (!targets) {
+    return (
+      <div className="card nutrition-card">
+        <h2>Bugünkü beslenme</h2>
+        <p>{day.calories} kcal · {day.protein} g protein · {day.fat} g yağ · {day.carbs} g karbonhidrat</p>
+        <small className="muted">Yetişkinlere yönelik hedefler yaş kesinleşmediğinde gösterilmez.</small>
+      </div>
+    )
+  }
+
   return (
     <div className="card nutrition-card">
       <div className="list-header">

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { isConfirmedAdult } from '../utils/calculations'
 
 const links = [
   { to: '/dashboard', label: 'Ana Sayfa' },
@@ -46,6 +47,12 @@ export default function Layout() {
       </nav>
 
       <main className="content">
+        <div className="alert alert-warning" role="note">
+          Kalori, yakılan enerji ve VKİ değerleri tahmindir; tıbbi tavsiye değildir. Kişisel değerlendirme için bir doktora veya diyetisyene danış.
+          {!isConfirmedAdult(profile) && (
+            <> Doğum yılından yetişkinlik kesinleşmediğinde yetişkinlere yönelik hedefler ve VKİ gösterilmez. Doğum günü kaydedilmediği için 18 yaşına girilen yıl da buna dahildir. <Link to="/profile">Profilini kontrol et.</Link></>
+          )}
+        </div>
         <Outlet />
       </main>
 

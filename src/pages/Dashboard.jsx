@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { calcMacroTargets, isCheckinDue } from '../utils/calculations'
+import { calcMacroTargets, isCheckinDue, isConfirmedAdult } from '../utils/calculations'
 import NutritionCard from '../components/NutritionCard'
 import InsightsGrid from '../components/InsightsGrid'
 
@@ -57,9 +57,10 @@ export default function Dashboard() {
     .reduce((s, x) => s + x.calories_burned, 0)
   const weekWorkouts = data.acts.length
   const overdue = data.goals.filter((g) => g.deadline && g.deadline < today()).length
-  const bmi = bmiInfo(Number(profile?.weight_kg), Number(profile?.height_cm))
+  const adult = isConfirmedAdult(profile)
+  const bmi = adult ? bmiInfo(Number(profile?.weight_kg), Number(profile?.height_cm)) : null
   const firstName = (profile?.full_name || '').split(' ')[0]
-  const checkinDue = profile?.program_started_at && isCheckinDue(profile)
+  const checkinDue = adult && profile?.program_started_at && isCheckinDue(profile)
 
   return (
     <div className="dashboard">
@@ -75,7 +76,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {!profile?.program_started_at && (
+      {adult && !profile?.program_started_at && (
         <Link to="/strategy" className="dash-banner">
           <div>
             <b>Programını oluştur</b>
@@ -102,6 +103,9 @@ export default function Dashboard() {
       )}
 
       <NutritionCard targets={calcMacroTargets(profile)} />
+      {calcMacroTargets(profile)?.estimated && (
+        <small className="muted">Hedefler eksik profil bilgileriyle varsayılan değerlerden tahmin edilmiştir. <Link to="/profile">Profilini tamamla.</Link></small>
+      )}
       <InsightsGrid />
 
       {!loading && !error && (
