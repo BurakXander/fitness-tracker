@@ -5,6 +5,8 @@ import { downloadCSV } from '../utils/exportCsv'
 import {
   ACTIVITY_TYPES, INTENSITIES, EXERCISES, REST_OPTIONS, estimateActivity, describeDetails,
 } from '../utils/activityCalc'
+import { WORKOUT_TEMPLATES } from '../utils/workoutAnalytics'
+import LiveWorkoutSheet from '../components/LiveWorkoutSheet'
 
 const TYPES = Object.keys(ACTIVITY_TYPES)
 const ICONS = Object.fromEntries(TYPES.map((t) => [t, ACTIVITY_TYPES[t].icon]))
@@ -54,6 +56,7 @@ export default function Activities() {
   const [form, setForm] = useState(emptyForm())
   const [editingId, setEditingId] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [liveOpen, setLiveOpen] = useState(false)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null) // { type, text }
   const [submitting, setSubmitting] = useState(false)
@@ -88,6 +91,24 @@ export default function Activities() {
   const mode = ACTIVITY_TYPES[form.type]?.mode
   const est = estimateActivity(form, profile?.weight_kg)
   const isDevice = Boolean(editingId && form.source && form.source !== 'manual')
+  const lastStrength = useMemo(
+    () => items.find((i) => i.details?.exercises?.length > 0) || null,
+    [items]
+  )
+
+  const applyTemplate = (exercises, rest = '90') => {
+    setForm((f) => ({
+      ...f,
+      rest: String(rest),
+      exercises: exercises.map((x) => ({
+        name: x.name,
+        sets: String(x.sets),
+        reps: String(x.reps),
+        kg: x.kg == null ? '' : String(x.kg),
+      })),
+    }))
+    setErrors((e) => ({ ...e, exercises: undefined }))
+  }
 
   const validate = () => {
     const e = {}
@@ -191,6 +212,9 @@ export default function Activities() {
       activity_date: a.activity_date,
       notes: a.notes || '',
       source: a.source,
+      import_format: d.import_format || null,
+      elevation_gain_m: d.elevation_gain_m || null,
+      avg_hr: d.avg_hr || null,
       calories_burned: a.calories_burned,
       ...(d.speed ? { speed: String(d.speed), incline: String(d.incline ?? 0) } : {}),
       ...(d.intensity ? { intensity: d.intensity } : {}),
@@ -270,6 +294,7 @@ export default function Activities() {
         <h1>Aktiviteler</h1>
         <div className="head-btns">
           <button className="icon-btn" aria-label="CSV indir" onClick={exportCsv}>⭳</button>
+          <button className="btn-small btn-secondary" onClick={() => setLiveOpen(true)}>⏱ Canlı</button>
           <button className="btn-small" onClick={openAdd}>+ Aktivite</button>
         </div>
       </div>
@@ -351,9 +376,15 @@ export default function Activities() {
             <div className="sheet-body">
               {isDevice ? (
                 <div className="info-box">
-                  <b>Cihazdan aktarılan kayıt (simülasyon)</b>
+                  <b>
+                    {form.import_format
+                      ? `Cihaz dosyasından aktarılan kayıt (${form.source} · ${form.import_format})`
+                      : 'Cihazdan aktarılan kayıt (simülasyon)'}
+                  </b>
                   <p>
-                    Bu cihaz kaydı düzenlenemez, istersen silebilirsin: {form.type}, {form.duration_min} dk, {form.calories_burned} kcal.
+                    Bu cihaz kaydı düzenlenemez, istersen silebilirsin: {form.type}, {form.duration_min} dk, {form.calories_burned} kcal
+                    {form.elevation_gain_m ? `, +${form.elevation_gain_m} m yükseklik` : ''}
+                    {form.avg_hr ? `, ort. ${form.avg_hr} bpm` : ''}.
                   </p>
                 </div>
               ) : (
@@ -436,6 +467,32 @@ export default function Activities() {
 
                   {mode === 'strength' && (
                     <>
+                      {!editingId && (
+                        <>
+                          <label>Hızlı şablon</label>
+                          <div className="chip-scroll">
+                            {lastStrength && (
+                              <button
+                                type="button"
+                                className="chip"
+                                onClick={() => applyTemplate(lastStrength.details.exercises, lastStrength.details.rest || 90)}
+                              >
+                                ↺ Son antrenman
+                              </button>
+                            )}
+                            {WORKOUT_TEMPLATES.map((tpl) => (
+                              <button
+                                key={tpl.key}
+                                type="button"
+                                className="chip"
+                                onClick={() => applyTemplate(tpl.exercises, tpl.rest)}
+                              >
+                                {tpl.label}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
                       <label>Hareketler</label>
                       <div className="exercise-list">
                         <div className="exercise-row exercise-head">
@@ -519,6 +576,19 @@ export default function Activities() {
             </div>
           </form>
         </div>
+      )}
+      {liveOpen && (
+        <LiveWorkoutSheet
+          userId={user.id}
+          weightKg={profile?.weight_kg}
+          lastStrength={lastStrength}
+          onClose={() => setLiveOpen(false)}
+          onSaved={() => {
+            setLiveOpen(false)
+            load()
+          }}
+          showMessage={showMessage}
+        />
       )}
     </div>
   )

@@ -7,13 +7,14 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 ## Features
 
 - **Sign up / sign in:** Email and password registration, login and password reset (Supabase Auth).
-- **Activity tracking:** Add, edit and delete workouts; calories burned (calculated automatically if left empty); CSV export.
-- **Diet logging:** Weekly meal log, food database, custom foods, favorites, calorie and macro (protein/fat/carbs) values; CSV export.
-- **Goals:** Create goals, update progress, overdue goal warnings.
-- **Progress reports:** Weight, calorie and activity charts (Recharts) and weight logging.
-- **Wearable devices:** Manage simulated Fitbit, Apple Watch, Garmin and Samsung Galaxy Watch devices. Sync generates random sample activities; it does not connect to real devices or their APIs.
-- **Dashboard:** Daily summary, BMI, daily calorie need (Mifflin-St Jeor) and advice from the coach.
-- **Admin panel:** Change user roles, manage activity logs and write personal advice for users.
+- **Activity tracking:** Add, edit and delete workouts; speed/incline, set/rep and intensity calorie estimation; **live workout mode** (interactive set checklist and automatic rest timer); workout templates; CSV export.
+- **Diet logging:** Weekly meal log, 180+ food database, custom foods, favorites, previous-day meal copy, calorie and macro (protein/fat/carbs) values; CSV export.
+- **Goals:** Create goals, update progress, automatic progress suggestions from logged workouts and weight entries, overdue goal warnings.
+- **Progress & analytics:** Weight (trend line), energy and activity charts (Recharts); **Strength & Personal Records (PR / estimated 1RM)** and muscle-group set volume; **Weekly Health Report (PDF / print)**.
+- **Wearable devices:** Real workout import from Apple Health (`.xml`), Strava/Garmin/Apple Watch (`.gpx`, `.tcx`) and Fitbit/generic (`.csv`) files with elevation profile preview and duplicate detection, alongside quick device simulation.
+- **Dashboard:** Daily/weekly nutrition summary, 4-card insights grid, **28-day habit streak heatmap**, BMI and coach advice.
+- **Admin panel:** Change user roles, manage users and activity logs, and write personal advice.
+- **PWA support:** Installable as an app on mobile and desktop browsers.
 
 ## User roles
 
@@ -41,7 +42,7 @@ Requirements: [Node.js](https://nodejs.org) (current LTS) and a [Supabase](https
    npm install
    ```
 
-2. Create a `.env.local` file in the project root and add your Supabase details (in the Supabase dashboard: **Project Settings → API**). Do not use quotes:
+2. Copy `.env.example` to `.env.local` and fill in your Supabase details (in the Supabase dashboard: **Project Settings → API**). Do not use quotes:
 
    ```env
    VITE_SUPABASE_URL=https://your-project-id.supabase.co
@@ -50,7 +51,7 @@ Requirements: [Node.js](https://nodejs.org) (current LTS) and a [Supabase](https
 
    Do not use the `service_role` key and do not commit `.env.local` to GitHub (`.gitignore` already excludes it).
 
-3. The Supabase project must contain these tables: `profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`.
+3. **Only when setting up a brand-new Supabase project**, run `supabase/schema.sql` in the Supabase **SQL Editor** (skip this step if you already have the tables set up). It creates all 8 tables (`profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`), RLS policies, the user-signup trigger and the `admin_delete_user` RPC function.
 
 4. Start the app and open the address shown in the terminal (usually `http://localhost:5173`):
 
@@ -59,6 +60,11 @@ Requirements: [Node.js](https://nodejs.org) (current LTS) and a [Supabase](https
    ```
 
 Other commands: `npm run build` (production build), `npm run preview` (preview the build), `npm run lint` (code linting), `npm test` (run tests).
+
+### Fast deployment with Docker or Vercel
+
+- **Docker:** Define `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` and run `docker compose up --build` to serve the app at `http://localhost:8080`.
+- **Vercel:** Connect the repository and add the same two environment variables (`vercel.json` handles SPA rewrites).
 
 ## Project structure
 
@@ -88,4 +94,6 @@ Calorie, energy expenditure and BMI values are estimates, not medical advice. Co
 
 ## Team
 
-This project was developed by a team of 3. Add the team members' names here.
+- Burak Efe Güngör
+- Ahmet Berk Çitil
+- Ramazan Cici

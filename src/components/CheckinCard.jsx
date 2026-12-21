@@ -15,7 +15,7 @@ export default function CheckinCard() {
 
   // Son 14 günün kilo kayıtları
   useEffect(() => {
-    const from = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
+    const from = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA')
     supabase
       .from('weight_logs')
       .select('weight_kg, logged_at')

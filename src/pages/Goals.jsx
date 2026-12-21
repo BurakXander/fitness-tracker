@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { suggestGoalProgress } from '../utils/workoutAnalytics'
 
 const GOAL_TYPES = {
   'Kilo verme': { unit: 'kg', icon: '⚖️' },
@@ -26,6 +27,8 @@ const emptyForm = () => ({
 export default function Goals() {
   const { user } = useAuth()
   const [items, setItems] = useState([])
+  const [activities, setActivities] = useState([])
+  const [weightLogs, setWeightLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState(emptyForm())
   const [editingId, setEditingId] = useState(null)
@@ -39,16 +42,19 @@ export default function Goals() {
   const [progressValue, setProgressValue] = useState('')
 
   const load = useCallback(() => {
-    return supabase
-      .from('goals')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) setMessage({ type: 'error', text: 'Hedefler yüklenemedi: ' + error.message })
-        else setItems(data)
-        setLoading(false)
-      })
+    return Promise.all([
+      supabase.from('goals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+      supabase.from('activities').select('activity_date, calories_burned, details').eq('user_id', user.id),
+      supabase.from('weight_logs').select('weight_kg, logged_at').eq('user_id', user.id).order('logged_at', { ascending: true }),
+    ]).then(([g, a, w]) => {
+      if (g.error) setMessage({ type: 'error', text: 'Hedefler yüklenemedi: ' + g.error.message })
+      else {
+        setItems(g.data)
+        if (!a.error && a.data) setActivities(a.data)
+        if (!w.error && w.data) setWeightLogs(w.data)
+      }
+      setLoading(false)
+    })
   }, [user.id])
 
   useEffect(() => {
@@ -175,8 +181,25 @@ export default function Goals() {
     load()
   }
 
+  const applySuggested = async (g, suggestedValue) => {
+    const done = suggestedValue >= Number(g.target_value)
+    const { error } = await supabase
+      .from('goals')
+      .update({ current_value: suggestedValue, status: done ? 'completed' : 'active' })
+      .eq('id', g.id)
+    if (error) {
+      showMessage('error', 'Güncellenemedi: ' + error.message)
+      return
+    }
+    showMessage('success', done ? '🎉 Tebrikler, hedefe ulaştın!' : 'İlerleme kayıtlardan güncellendi.')
+    load()
+  }
+
   const isOverdue = (g) => g.status === 'active' && g.deadline && g.deadline < today()
-  const daysLeft = (g) => Math.ceil((new Date(g.deadline) - new Date(today())) / 86400000)
+  const daysLeft = (g) => {
+    if (!g.deadline) return null
+    return Math.ceil((new Date(g.deadline + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000)
+  }
   const unit = (type) => GOAL_TYPES[type]?.unit || ''
 
   const counts = {
@@ -233,7 +256,10 @@ export default function Goals() {
       ) : (
         <div className="goal-list">
           {visible.map((g) => {
-            const pct = Math.min(100, Math.round((g.current_value / g.target_value) * 100))
+            const pct = Number(g.target_value) > 0
+              ? Math.max(0, Math.min(100, Math.round((Number(g.current_value) / Number(g.target_value)) * 100)))
+              : 0
+            const left = daysLeft(g)
             const overdue = isOverdue(g)
             const done = g.status === 'completed'
             const color = done ? 'var(--c-carbs)' : overdue ? 'var(--danger)' : 'var(--c-kcal)'
@@ -249,7 +275,15 @@ export default function Goals() {
                       {g.current_value} / {g.target_value} {unit(g.goal_type)} · %{pct}
                     </span>
                     <span className={`goal-status ${done ? 'ok' : overdue ? 'bad' : ''}`}>
-                      {done ? '✓ Tamamlandı' : overdue ? `Süresi doldu · ${niceDate(g.deadline)}` : `${daysLeft(g)} gün kaldı`}
+                      {done
+                        ? '✓ Tamamlandı'
+                        : overdue
+                          ? `Süresi doldu · ${niceDate(g.deadline)}`
+                          : left === null
+                            ? 'Bitiş tarihi yok'
+                            : left === 0
+                              ? 'Bugün son gün'
+                              : `${left} gün kaldı`}
                     </span>
                   </div>
                   <span className="chev">›</span>
@@ -263,11 +297,27 @@ export default function Goals() {
                       <button type="button" className="btn-small" onClick={() => saveProgress(g)}>Kaydet</button>
                       <button type="button" className="btn-small btn-secondary" onClick={() => setProgressFor(null)}>Vazgeç</button>
                     </div>
-                  ) : (
-                    <button type="button" className="goal-progress-btn" onClick={() => startProgress(g)}>
-                      + İlerleme gir
-                    </button>
-                  )
+                  ) : (() => {
+                    const suggestion = suggestGoalProgress(g, { activities, weightLogs })
+                    const canSync = suggestion && suggestion.value !== Number(g.current_value)
+                    return (
+                      <div className="goal-actions-row">
+                        <button type="button" className="goal-progress-btn" onClick={() => startProgress(g)}>
+                          + İlerleme gir
+                        </button>
+                        {canSync && (
+                          <button
+                            type="button"
+                            className="goal-progress-btn goal-auto-btn"
+                            title={suggestion.reason}
+                            onClick={() => applySuggested(g, suggestion.value)}
+                          >
+                            ⚡ Otomatik ({suggestion.value} {unit(g.goal_type)})
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })()
                 )}
               </div>
             )

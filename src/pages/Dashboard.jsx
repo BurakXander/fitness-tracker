@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { calcMacroTargets, isCheckinDue, isConfirmedAdult } from '../utils/calculations'
 import NutritionCard from '../components/NutritionCard'
 import InsightsGrid from '../components/InsightsGrid'
+import StreakCard from '../components/StreakCard'
 
 const fmt = (d) => d.toLocaleDateString('en-CA')
 const today = () => fmt(new Date())
@@ -108,6 +109,7 @@ export default function Dashboard() {
         <small className="muted">Hedefler eksik profil bilgileriyle varsayılan değerlerden tahmin edilmiştir. <Link to="/profile">Profilini tamamla.</Link></small>
       )}
       <InsightsGrid />
+      <StreakCard />
 
       {!loading && !error && (
         <>

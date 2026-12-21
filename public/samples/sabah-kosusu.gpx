@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="StravaGPX" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+  <metadata>
+    <name>Caddebostan Sahil Sabah Koşusu</name>
+    <time>2026-12-18T07:15:00Z</time>
+  </metadata>
+  <trk>
+    <name>Caddebostan Sahil Sabah Koşusu</name>
+    <type>running</type>
+    <trkseg>
+      <trkpt lat="40.9628" lon="29.0620"><ele>6</ele><time>2026-12-18T07:15:00Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>136</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9602" lon="29.0675"><ele>9</ele><time>2026-12-18T07:18:20Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>144</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9574" lon="29.0732"><ele>14</ele><time>2026-12-18T07:21:50Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>150</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9548" lon="29.0790"><ele>19</ele><time>2026-12-18T07:25:15Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>155</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9522" lon="29.0848"><ele>12</ele><time>2026-12-18T07:28:40Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>152</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9500" lon="29.0906"><ele>18</ele><time>2026-12-18T07:32:10Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>157</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9481" lon="29.0965"><ele>26</ele><time>2026-12-18T07:35:45Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>162</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9465" lon="29.1024"><ele>21</ele><time>2026-12-18T07:39:20Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>159</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9452" lon="29.1082"><ele>15</ele><time>2026-12-18T07:43:00Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>154</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="40.9440" lon="29.1135"><ele>9</ele><time>2026-12-18T07:46:30Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>148</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

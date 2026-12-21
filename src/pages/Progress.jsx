@@ -6,6 +6,8 @@ import {
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { calcDailyTarget } from '../utils/calculations'
+import StrengthTab from '../components/StrengthTab'
+import WeeklyReportTab from '../components/WeeklyReportTab'
 
 const fmt = (d) => d.toLocaleDateString('en-CA')
 const today = () => fmt(new Date())
@@ -32,6 +34,8 @@ const TABS = [
   { key: 'weight', label: 'Kilo' },
   { key: 'energy', label: 'Enerji' },
   { key: 'activity', label: 'Aktivite' },
+  { key: 'strength', label: 'Güç' },
+  { key: 'report', label: 'Rapor' },
 ]
 
 const C = { kcal: '#5b8def', burn: '#f2805a', trend: '#9b8cf2', grid: '#2e2e33', muted: '#9a9aa3' }
@@ -89,7 +93,7 @@ export default function Progress() {
   }, [range])
 
   const load = useCallback(() => {
-    let m = supabase.from('meals').select('meal_date, calories').eq('user_id', user.id)
+    let m = supabase.from('meals').select('meal_date, calories, protein, fat, carbs').eq('user_id', user.id)
     let a = supabase.from('activities').select('*').eq('user_id', user.id)
     if (from) {
       m = m.gte('meal_date', from)
@@ -238,7 +242,7 @@ export default function Progress() {
 
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
-      <div className="segmented segmented-left">
+      <div className="segmented segmented-left progress-tabs no-print">
         {TABS.map((t) => (
           <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>
             {t.label}
@@ -246,6 +250,33 @@ export default function Progress() {
         ))}
       </div>
 
+      {tab === 'strength' ? (
+        <>
+          <div className="card range-only-card">
+            <div className="range-pills">
+              {RANGES.map((r) => (
+                <button key={r.key} type="button" className={range === r.key ? 'on' : ''} onClick={() => {
+                  if (range !== r.key) {
+                    setLoading(true)
+                    setRange(r.key)
+                  }
+                }}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <StrengthTab activities={activities} loading={loading} rangeLabel={rangeLabel} />
+        </>
+      ) : tab === 'report' ? (
+        <WeeklyReportTab
+          profile={profile}
+          meals={meals}
+          activities={activities}
+          weights={weights}
+          loading={loading}
+        />
+      ) : (
       <div className="card chart-card">
         {tab === 'weight' && (
           <>
@@ -347,6 +378,7 @@ export default function Progress() {
           ))}
         </div>
       </div>
+      )}
 
       {tab === 'weight' && (
         <>

@@ -32,7 +32,7 @@ export default function Register() {
   const validate = () => {
     const e = {}
     if (form.fullName.trim().length < 3) e.fullName = 'Ad soyad en az 3 karakter olmalı.'
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Geçerli bir e-posta adresi girin.'
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Geçerli bir e-posta adresi girin.'
     if (form.password.length < 8) e.password = 'Şifre en az 8 karakter olmalı.'
     else if (!/\d/.test(form.password)) e.password = 'Şifre en az bir rakam içermeli.'
     if (form.confirm !== form.password) e.confirm = 'Şifreler eşleşmiyor.'
