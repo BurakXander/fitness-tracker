@@ -285,3 +285,13 @@ export function suggestGoalProgress(goal, { activities = [], weightLogs = [], no
 
   return null
 }
+
+export function calcElapsedSeconds(startedAt, nowMs = Date.now()) {
+  if (!startedAt || nowMs <= startedAt) return 0
+  return Math.floor((nowMs - startedAt) / 1000)
+}
+
+export function calcRestRemaining(restEndsAt, nowMs = Date.now()) {
+  if (!restEndsAt || nowMs >= restEndsAt) return 0
+  return Math.ceil((restEndsAt - nowMs) / 1000)
+}

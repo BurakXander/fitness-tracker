@@ -51,7 +51,7 @@ Requirements: [Node.js](https://nodejs.org) (current LTS) and a [Supabase](https
 
    Do not use the `service_role` key and do not commit `.env.local` to GitHub (`.gitignore` already excludes it).
 
-3. Run `supabase/schema.sql` in the Supabase **SQL Editor**. It creates all 8 tables (`profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`), RLS policies, the user-signup trigger and the `admin_delete_user` RPC function.
+3. **Only when setting up a brand-new Supabase project**, run `supabase/schema.sql` in the Supabase **SQL Editor** (skip this step if you already have the tables set up). It creates all 8 tables (`profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`), RLS policies, the user-signup trigger and the `admin_delete_user` RPC function.
 
 4. Start the app and open the address shown in the terminal (usually `http://localhost:5173`):
 

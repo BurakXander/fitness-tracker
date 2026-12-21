@@ -51,7 +51,7 @@ Gereksinim: [Node.js](https://nodejs.org) (güncel LTS) ve bir [Supabase](https:
 
    `service_role` anahtarını kullanmayın ve `.env.local` dosyasını GitHub'a yüklemeyin (`.gitignore` bunu zaten dışarıda bırakır).
 
-3. Supabase projesinde **SQL Editor** üzerinden `supabase/schema.sql` dosyasını çalıştırın. Bu dosya tüm 8 tabloyu (`profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`), RLS güvenlik kurallarını, kullanıcı oluşturma tetikleyicisini ve `admin_delete_user` fonksiyonunu tek seferde kurar.
+3. **Yalnızca yeni bir Supabase projesi kurarken** **SQL Editor** üzerinden `supabase/schema.sql` dosyasını çalıştırın (mevcut kurulu projede tekrar çalıştırmanıza gerek yoktur). Bu dosya tüm 8 tabloyu (`profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`), RLS güvenlik kurallarını, kullanıcı oluşturma tetikleyicisini ve `admin_delete_user` fonksiyonunu tek seferde kurar.
 
 4. Uygulamayı başlatın ve terminalde görünen adresi (genellikle `http://localhost:5173`) açın:
 

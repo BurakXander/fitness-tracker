@@ -100,10 +100,12 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
   const handleFiles = async (fileList) => {
     const files = Array.from(fileList || [])
     if (files.length === 0) return
-    const MAX_BYTES = 10 * 1024 * 1024
+    const MAX_BYTES = 25 * 1024 * 1024
     const oversized = files.find((f) => f.size > MAX_BYTES)
     if (oversized) {
-      setParseError(`${oversized.name} dosyası 10 MB sınırını aşıyor.`)
+      setParseError(
+        `${oversized.name} dosyası 25 MB sınırını aşıyor. Büyük Apple Health arşivlerinde export içindeki GPX rota dosyalarını yükleyebilirsin.`
+      )
       return
     }
     const entries = await Promise.all(
@@ -226,7 +228,9 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
           />
           <span className="dropzone-icon">⌚</span>
           <b>Dosyaları buraya sürükle veya seç</b>
-          <small className="muted">Desteklenenler: GPX · TCX · Apple Health XML · Fitbit/Genel CSV</small>
+          <small className="muted">
+            Desteklenenler: GPX · TCX · Apple Health XML · Fitbit/Genel CSV (maks. 25 MB; büyük Apple Health arşivlerinde GPX rota dosyalarını kullan)
+          </small>
         </div>
 
         <div className="sample-bar">

@@ -7,6 +7,8 @@ import {
   computeStrengthSummary,
   computeNutritionAdherence,
   suggestGoalProgress,
+  calcElapsedSeconds,
+  calcRestRemaining,
 } from './workoutAnalytics.js'
 
 test('estimateOneRM computes Epley 1RM and handles edge values', () => {
@@ -117,4 +119,15 @@ test('suggestGoalProgress computes values from activities and weight logs', () =
 
   const custom = suggestGoalProgress({ goal_type: 'Özel', status: 'active' }, { activities, weightLogs, now })
   assert.equal(custom, null)
+})
+
+test('wall-clock timer helpers compute exact elapsed and remaining seconds across background sleep', () => {
+  const t0 = 1_700_000_000_000
+  assert.equal(calcElapsedSeconds(t0, t0 + 185_400), 185)
+  assert.equal(calcElapsedSeconds(t0, t0 - 1000), 0)
+  assert.equal(calcElapsedSeconds(null, t0), 0)
+
+  assert.equal(calcRestRemaining(t0 + 90_000, t0 + 15_200), 75)
+  assert.equal(calcRestRemaining(t0 + 90_000, t0 + 95_000), 0)
+  assert.equal(calcRestRemaining(null, t0), 0)
 })

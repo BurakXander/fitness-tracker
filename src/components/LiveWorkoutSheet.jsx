@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { EXERCISES, REST_OPTIONS } from '../utils/activityCalc'
-import { WORKOUT_TEMPLATES } from '../utils/workoutAnalytics'
+import {
+  WORKOUT_TEMPLATES,
+  calcElapsedSeconds,
+  calcRestRemaining,
+} from '../utils/workoutAnalytics'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -48,33 +52,64 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
   const [phase, setPhase] = useState('setup')
   const [restDuration, setRestDuration] = useState(90)
   const [blocks, setBlocks] = useState(() => buildBlocks(WORKOUT_TEMPLATES[0].exercises))
-  const [elapsedSec, setElapsedSec] = useState(0)
-  const [restLeft, setRestLeft] = useState(0)
+  const [startedAt, setStartedAt] = useState(null)
+  const [restEndsAt, setRestEndsAt] = useState(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
+  const restBeepedRef = useRef(true)
+
+  const hasAnyDone = blocks.some((b) => b.sets.some((s) => s.done))
+  const guardClose = phase === 'active' || hasAnyDone
+
+  const requestClose = useCallback(() => {
+    if (guardClose) {
+      const ok = window.confirm(
+        'Canlı antrenman devam ediyor. Kapatırsan işaretlediğin setler kaybolacak, çıkmak istediğine emin misin?'
+      )
+      if (!ok) return
+    }
+    onClose()
+  }, [guardClose, onClose])
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') requestClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [requestClose])
 
   useEffect(() => {
     if (phase !== 'active') return undefined
-    const timer = setInterval(() => {
-      setElapsedSec((s) => s + 1)
-      setRestLeft((r) => {
-        if (r === 1) {
-          playBeep()
-          return 0
-        }
-        return r > 0 ? r - 1 : 0
-      })
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [phase])
+    const syncClock = () => {
+      const t = Date.now()
+      setNowMs(t)
+      if (restEndsAt && t >= restEndsAt && !restBeepedRef.current) {
+        restBeepedRef.current = true
+        playBeep()
+        setRestEndsAt(null)
+      }
+    }
+    const timer = setInterval(syncClock, 500)
+    document.addEventListener('visibilitychange', syncClock)
+    window.addEventListener('focus', syncClock)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', syncClock)
+      window.removeEventListener('focus', syncClock)
+    }
+  }, [phase, restEndsAt])
+
+  const elapsedSec = calcElapsedSeconds(startedAt, nowMs)
+  const restLeft = calcRestRemaining(restEndsAt, nowMs)
+
+  const startWorkout = () => {
+    const t = Date.now()
+    setStartedAt(t)
+    setNowMs(t)
+    setPhase('active')
+  }
 
   const metrics = useMemo(() => {
     const w = Number(weightKg) || 70
@@ -124,7 +159,31 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     if (!target) return
     const nextDone = !target.done
     updateSet(bi, si, 'done', nextDone)
-    if (nextDone) setRestLeft(restDuration)
+    if (nextDone) {
+      const t = Date.now()
+      restBeepedRef.current = false
+      setNowMs(t)
+      setRestEndsAt(t + restDuration * 1000)
+    }
+  }
+
+  const shiftRest = (deltaSec) => {
+    const t = Date.now()
+    setNowMs(t)
+    setRestEndsAt((prev) => {
+      if (!prev) return null
+      const next = prev + deltaSec * 1000
+      if (next <= t) {
+        restBeepedRef.current = true
+        return null
+      }
+      return next
+    })
+  }
+
+  const skipRest = () => {
+    restBeepedRef.current = true
+    setRestEndsAt(null)
   }
 
   const addSet = (bi) => {
@@ -188,11 +247,12 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
       return
     }
 
+    const finalMinutes = Math.max(1, Math.round(calcElapsedSeconds(startedAt, Date.now()) / 60))
     setSaving(true)
     const { error } = await supabase.from('activities').insert({
       user_id: userId,
       type: 'Ağırlık / Fitness',
-      duration_min: metrics.minutes,
+      duration_min: finalMinutes,
       calories_burned: Math.max(10, metrics.kcal),
       activity_date: today(),
       notes: notes.trim() || `Canlı antrenman (${metrics.completedSets} set)`,
@@ -213,13 +273,13 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     onSaved()
   }
 
-  const restPct = restDuration > 0 ? Math.round((restLeft / restDuration) * 100) : 0
+  const restPct = restDuration > 0 ? Math.min(100, Math.round((restLeft / restDuration) * 100)) : 0
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={() => { if (!guardClose) onClose() }}>
       <div className="sheet live-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-top">
-          <button type="button" className="icon-btn pill-close" aria-label="Kapat" onClick={onClose}>✕</button>
+          <button type="button" className="icon-btn pill-close" aria-label="Kapat" onClick={requestClose}>✕</button>
           <b className="sheet-title">
             {phase === 'setup' ? 'Canlı antrenman hazırla' : `Canlı antrenman · ${formatClock(elapsedSec)}`}
           </b>
@@ -301,9 +361,9 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
                     <span>Dinlenme sayacı</span>
                     <b>{formatClock(restLeft)}</b>
                     <div className="rest-btns">
-                      <button type="button" className="btn-small btn-secondary" onClick={() => setRestLeft((r) => Math.max(0, r - 15))}>-15</button>
-                      <button type="button" className="btn-small btn-secondary" onClick={() => setRestLeft((r) => r + 15)}>+15</button>
-                      <button type="button" className="btn-small btn-secondary" onClick={() => setRestLeft(0)}>Atla</button>
+                      <button type="button" className="btn-small btn-secondary" onClick={() => shiftRest(-15)}>-15</button>
+                      <button type="button" className="btn-small btn-secondary" onClick={() => shiftRest(15)}>+15</button>
+                      <button type="button" className="btn-small btn-secondary" onClick={skipRest}>Atla</button>
                     </div>
                   </div>
                   <div className="macro-bar">
@@ -399,7 +459,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
 
         <div className="sheet-footer btn-row">
           {phase === 'setup' ? (
-            <button type="button" className="btn-block" onClick={() => setPhase('active')}>
+            <button type="button" className="btn-block" onClick={startWorkout}>
               ▶ Antrenmanı Başlat
             </button>
           ) : (

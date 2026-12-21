@@ -157,38 +157,52 @@ alter table public.advice enable row level security;
 alter table public.devices enable row level security;
 alter table public.weight_logs enable row level security;
 
+drop policy if exists "profiles_select" on public.profiles;
 create policy "profiles_select" on public.profiles
   for select using (id = auth.uid() or public.is_admin());
+drop policy if exists "profiles_update" on public.profiles;
 create policy "profiles_update" on public.profiles
   for update using (id = auth.uid() or public.is_admin());
 
+drop policy if exists "meals_own" on public.meals;
 create policy "meals_own" on public.meals
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists "foods_own" on public.foods;
 create policy "foods_own" on public.foods
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists "activities_select" on public.activities;
 create policy "activities_select" on public.activities
   for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "activities_insert" on public.activities;
 create policy "activities_insert" on public.activities
   for insert with check (user_id = auth.uid());
+drop policy if exists "activities_update" on public.activities;
 create policy "activities_update" on public.activities
   for update using (user_id = auth.uid());
+drop policy if exists "activities_delete" on public.activities;
 create policy "activities_delete" on public.activities
   for delete using (user_id = auth.uid() or public.is_admin());
 
+drop policy if exists "goals_own" on public.goals;
 create policy "goals_own" on public.goals
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists "advice_select" on public.advice;
 create policy "advice_select" on public.advice
   for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "advice_admin_write" on public.advice;
 create policy "advice_admin_write" on public.advice
   for insert with check (public.is_admin());
+drop policy if exists "advice_admin_delete" on public.advice;
 create policy "advice_admin_delete" on public.advice
   for delete using (public.is_admin());
 
+drop policy if exists "devices_own" on public.devices;
 create policy "devices_own" on public.devices
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists "weight_logs_own" on public.weight_logs;
 create policy "weight_logs_own" on public.weight_logs
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
