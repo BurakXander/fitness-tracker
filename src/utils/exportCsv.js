@@ -1,17 +1,19 @@
-// Saf JavaScript: Blob + DOM ile CSV indirme
-export function downloadCSV(filename, rows, columns) {
-  const SEP = ';' // Türkçe Excel ayırıcısı
+export function formatCSV(rows, columns) {
+  const SEP = ';'
 
   const escape = (value) => {
-    const s = value === null || value === undefined ? '' : String(value)
+    let s = value === null || value === undefined ? '' : String(value)
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
 
   const header = columns.map((c) => escape(c.label)).join(SEP)
   const lines = rows.map((r) => columns.map((c) => escape(r[c.key])).join(SEP))
+  return '\uFEFF' + [header, ...lines].join('\r\n')
+}
 
-  // \uFEFF: Excel'de Türkçe karakterlerin düzgün görünmesi için
-  const csv = '\uFEFF' + [header, ...lines].join('\r\n')
+export function downloadCSV(filename, rows, columns) {
+  const csv = formatCSV(rows, columns)
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)

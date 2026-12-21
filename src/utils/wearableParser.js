@@ -176,10 +176,14 @@ export function parseGPX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
 
     const timed = points.filter((p) => p.timeMs !== null)
     let durationMin
+    let firstTimeMs = null
     if (timed.length >= 2) {
-      durationMin = Math.max(1, Math.round((timed[timed.length - 1].timeMs - timed[0].timeMs) / 60000))
+      const times = timed.map((p) => p.timeMs)
+      firstTimeMs = Math.min(...times)
+      const lastTimeMs = Math.max(...times)
+      durationMin = Math.min(600, Math.max(1, Math.round((lastTimeMs - firstTimeMs) / 60000)))
     } else if (distanceKm > 0) {
-      durationMin = Math.max(1, Math.round((distanceKm / 8) * 60))
+      durationMin = Math.min(600, Math.max(1, Math.round((distanceKm / 8) * 60)))
     } else {
       return
     }
@@ -194,7 +198,7 @@ export function parseGPX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
         : 0
     const calories = estimateCalories(type, durationMin, weightKg, speedKmh, inclinePct)
     const avgHr = hrValues.length ? Math.round(hrValues.reduce((s, v) => s + v, 0) / hrValues.length) : null
-    const activityDate = clampToday(toLocalDate(timed[0] ? new Date(timed[0].timeMs).toISOString() : null))
+    const activityDate = clampToday(toLocalDate(firstTimeMs ? new Date(firstTimeMs).toISOString() : null))
 
     results.push({
       title: rawName,
@@ -286,7 +290,8 @@ export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
       }
     })
 
-    const durationMin = Math.max(1, Math.round(totalTimeSec / 60))
+    if (totalTimeSec <= 0 && gpsDistKm <= 0) return
+    const durationMin = Math.min(600, Math.max(1, Math.round((totalTimeSec > 0 ? totalTimeSec : (gpsDistKm / 8) * 3600) / 60)))
     const distanceKm = totalDistMeters > 0 ? totalDistMeters / 1000 : gpsDistKm
     const speedKmh = distanceKm > 0 ? Math.round((distanceKm / (durationMin / 60)) * 10) / 10 : null
     const type = mapSportType(sport, speedKmh)
@@ -323,6 +328,9 @@ export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
     })
   })
 
+  if (results.length === 0) {
+    throw new Error('TCX dosyasında geçerli süreye sahip aktivite bulunamadı.')
+  }
   return results
 }
 
@@ -451,13 +459,13 @@ export function parseActivityCSV(csvText, { weightKg = 70, sourceOverride = '' }
     const rawCal = iCal >= 0 ? parseNumber(cols[iCal]) : NaN
     const rawDist = iDist >= 0 ? parseNumber(cols[iDist]) : NaN
 
-    const durationMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.round(rawDur) : 30
-    const distanceKm = Number.isFinite(rawDist) && rawDist > 0 ? rawDist : 0
+    const durationMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.min(600, Math.round(rawDur)) : 30
+    const distanceKm = Number.isFinite(rawDist) && rawDist > 0 ? Math.min(500, rawDist) : 0
     const speedKmh = distanceKm > 0 ? Math.round((distanceKm / (durationMin / 60)) * 10) / 10 : null
     const type = mapSportType(iType >= 0 ? cols[iType] : '', speedKmh)
     const calories =
       Number.isFinite(rawCal) && rawCal > 0
-        ? Math.round(rawCal)
+        ? Math.min(10000, Math.round(rawCal))
         : estimateCalories(type, durationMin, weightKg, speedKmh, 0)
 
     if (durationMin <= 0 || calories <= 0) continue
@@ -493,7 +501,9 @@ export function parseWearableFile(filename, content, options = {}) {
   const text = String(content || '').trim()
   if (!text) throw new Error('Seçilen dosya boş.')
 
-  const ext = (filename || '').toLowerCase().slice((filename || '').lastIndexOf('.'))
+  const lower = String(filename || '').toLowerCase()
+  const dot = lower.lastIndexOf('.')
+  const ext = dot >= 0 ? lower.slice(dot) : ''
   if (ext === '.gpx' || /<gpx\b/i.test(text)) {
     return parseGPX(text, options)
   }

@@ -25,8 +25,11 @@ const initials = (p) =>
     .map((w) => w[0].toLocaleUpperCase('tr-TR'))
     .join('')
 
-const fmtDate = (iso) =>
-  new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtDate = (iso) => {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
+}
 
 export default function Admin() {
   const { user } = useAuth()

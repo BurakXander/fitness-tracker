@@ -196,7 +196,10 @@ export default function Goals() {
   }
 
   const isOverdue = (g) => g.status === 'active' && g.deadline && g.deadline < today()
-  const daysLeft = (g) => Math.ceil((new Date(g.deadline) - new Date(today())) / 86400000)
+  const daysLeft = (g) => {
+    if (!g.deadline) return null
+    return Math.ceil((new Date(g.deadline + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000)
+  }
   const unit = (type) => GOAL_TYPES[type]?.unit || ''
 
   const counts = {
@@ -253,7 +256,10 @@ export default function Goals() {
       ) : (
         <div className="goal-list">
           {visible.map((g) => {
-            const pct = Math.min(100, Math.round((g.current_value / g.target_value) * 100))
+            const pct = Number(g.target_value) > 0
+              ? Math.max(0, Math.min(100, Math.round((Number(g.current_value) / Number(g.target_value)) * 100)))
+              : 0
+            const left = daysLeft(g)
             const overdue = isOverdue(g)
             const done = g.status === 'completed'
             const color = done ? 'var(--c-carbs)' : overdue ? 'var(--danger)' : 'var(--c-kcal)'
@@ -269,7 +275,15 @@ export default function Goals() {
                       {g.current_value} / {g.target_value} {unit(g.goal_type)} · %{pct}
                     </span>
                     <span className={`goal-status ${done ? 'ok' : overdue ? 'bad' : ''}`}>
-                      {done ? '✓ Tamamlandı' : overdue ? `Süresi doldu · ${niceDate(g.deadline)}` : `${daysLeft(g)} gün kaldı`}
+                      {done
+                        ? '✓ Tamamlandı'
+                        : overdue
+                          ? `Süresi doldu · ${niceDate(g.deadline)}`
+                          : left === null
+                            ? 'Bitiş tarihi yok'
+                            : left === 0
+                              ? 'Bugün son gün'
+                              : `${left} gün kaldı`}
                     </span>
                   </div>
                   <span className="chev">›</span>

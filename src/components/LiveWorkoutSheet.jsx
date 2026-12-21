@@ -54,6 +54,14 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  useEffect(() => {
     if (phase !== 'active') return undefined
     const timer = setInterval(() => {
       setElapsedSec((s) => s + 1)
@@ -80,9 +88,10 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
       b.sets.forEach((s) => {
         totalSets += 1
         if (!s.done) return
+        const reps = Math.max(0, Math.min(200, Number(s.reps) || 0))
+        const kg = Math.max(0, Math.min(500, Number(s.kg) || 0))
+        if (reps <= 0) return
         completedSets += 1
-        const reps = Number(s.reps) || 0
-        const kg = Number(s.kg) || 0
         volume += reps * kg
         metWeighted += met
       })
@@ -100,6 +109,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
   }
 
   const updateSet = (bi, si, key, val) => {
+    if ((key === 'kg' || key === 'reps') && val !== '' && Number(val) < 0) return
     setBlocks((prev) =>
       prev.map((b, i) =>
         i === bi
@@ -160,16 +170,23 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
 
     const exercises = blocks
       .map((b) => {
-        const doneSets = b.sets.filter((s) => s.done && Number(s.reps) > 0)
+        const doneSets = b.sets.filter((s) => s.done && Number(s.reps) > 0 && Number(s.reps) <= 200)
         if (doneSets.length === 0) return null
         const avgReps = Math.round(
           doneSets.reduce((sum, s) => sum + Number(s.reps), 0) / doneSets.length
         )
-        const weights = doneSets.map((s) => Number(s.kg)).filter((n) => n > 0)
+        const weights = doneSets
+          .map((s) => Math.min(500, Number(s.kg)))
+          .filter((n) => n > 0)
         const topKg = weights.length > 0 ? Math.max(...weights) : null
         return { name: b.name, sets: doneSets.length, reps: avgReps, kg: topKg }
       })
       .filter(Boolean)
+
+    if (exercises.length === 0) {
+      showMessage('error', 'Tamamlanan setlerde geçerli tekrar sayısı (1–200) olmalı.')
+      return
+    }
 
     setSaving(true)
     const { error } = await supabase.from('activities').insert({

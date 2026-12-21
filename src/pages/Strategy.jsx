@@ -183,14 +183,14 @@ export default function Strategy() {
               </button>
             </div>
             <div className="plan-summary">
-              <div><span>Hedef</span><b>{GOAL_TYPES[form.goal_type].label}</b></div>
+              <div><span>Hedef</span><b>{(GOAL_TYPES[form.goal_type] ?? GOAL_TYPES.maintain).label}</b></div>
               {!isMaintain && (
                 <>
                   <div><span>Hedef kilo</span><b>{form.target_weight_kg} kg</b></div>
                   <div><span>Hız</span><b>{form.weekly_rate_kg} kg / hafta</b></div>
                 </>
               )}
-              <div><span>Diyet</span><b>{DIET_STYLES[form.diet_style].label}</b></div>
+              <div><span>Diyet</span><b>{(DIET_STYLES[form.diet_style] ?? DIET_STYLES.balanced).label}</b></div>
               {weeksToGoal && <div><span>Tahmini kalan süre</span><b>{weeksToGoal} hafta</b></div>}
             </div>
           </div>
@@ -297,14 +297,14 @@ export default function Strategy() {
           <>
             <h2>Programın</h2>
             <div className="plan-summary">
-              <div><span>Hedef</span><b>{GOAL_TYPES[form.goal_type].label}</b></div>
+              <div><span>Hedef</span><b>{(GOAL_TYPES[form.goal_type] ?? GOAL_TYPES.maintain).label}</b></div>
               {!isMaintain && (
                 <>
                   <div><span>Hedef kilo</span><b>{form.target_weight_kg} kg</b></div>
                   <div><span>Hız</span><b>{form.weekly_rate_kg} kg / hafta</b></div>
                 </>
               )}
-              <div><span>Diyet</span><b>{DIET_STYLES[form.diet_style].label}</b></div>
+              <div><span>Diyet</span><b>{(DIET_STYLES[form.diet_style] ?? DIET_STYLES.balanced).label}</b></div>
               {weeksToGoal && <div><span>Tahmini süre</span><b>{weeksToGoal} hafta</b></div>}
             </div>
           </>

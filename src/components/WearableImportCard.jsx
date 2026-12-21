@@ -100,6 +100,12 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
   const handleFiles = async (fileList) => {
     const files = Array.from(fileList || [])
     if (files.length === 0) return
+    const MAX_BYTES = 10 * 1024 * 1024
+    const oversized = files.find((f) => f.size > MAX_BYTES)
+    if (oversized) {
+      setParseError(`${oversized.name} dosyası 10 MB sınırını aşıyor.`)
+      return
+    }
     const entries = await Promise.all(
       files.map(async (f) => ({ name: f.name, text: await f.text() }))
     )

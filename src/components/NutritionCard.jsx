@@ -129,7 +129,7 @@ export default function NutritionCard({ targets }) {
 
           <div className="gauge-macros">
             {ROWS.slice(1).map((r) => {
-              const pct = Math.min(100, Math.round((day[r.key] / targets[r.key]) * 100))
+              const pct = targets[r.key] > 0 ? Math.min(100, Math.round((day[r.key] / targets[r.key]) * 100)) : 0
               return (
                 <div key={r.key}>
                   <span>{r.label}</span>
@@ -159,7 +159,7 @@ export default function NutritionCard({ targets }) {
                   onClick={() => setSelected(d)}
                 >
                   {ROWS.map((r) => {
-                    const pct = future ? 0 : Math.min(100, (t[r.key] / targets[r.key]) * 100)
+                    const pct = future || !(targets[r.key] > 0) ? 0 : Math.min(100, (t[r.key] / targets[r.key]) * 100)
                     return (
                       <div className="mini-bar" key={r.key}>
                         <div className="mini-fill" style={{ height: `${pct}%`, background: r.color }} />

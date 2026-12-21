@@ -13,7 +13,7 @@ export default function ForgotPassword() {
     ev.preventDefault()
     setError('')
     setSuccess('')
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError('Geçerli bir e-posta adresi girin.')
       return
     }

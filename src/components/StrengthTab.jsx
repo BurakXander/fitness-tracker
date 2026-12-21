@@ -70,7 +70,7 @@ export default function StrengthTab({ activities, loading, rangeLabel }) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={groups} margin={{ top: 10, right: 0, left: -16, bottom: 0 }}>
                   <CartesianGrid stroke={C.grid} vertical={false} strokeDasharray="4 4" />
-                  <XAxis dataKey="group" tickLine={false} axisLine={false} />
+                  <XAxis dataKey="group" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 12 }} />
                   <YAxis orientation="right" tickLine={false} axisLine={false} width={40} allowDecimals={false} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
                   <Bar dataKey="sets" name="Toplam set" fill={C.trend} radius={[4, 4, 0, 0]} />

@@ -18,7 +18,7 @@ export default function Login() {
   const validate = () => {
     const e = {}
     if (!email.trim()) e.email = 'E-posta alanı boş bırakılamaz.'
-    else if (!/^\S+@\S+\.\S+$/.test(email)) e.email = 'Geçerli bir e-posta adresi girin.'
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'Geçerli bir e-posta adresi girin.'
     if (!password) e.password = 'Şifre alanı boş bırakılamaz.'
     return e
   }
