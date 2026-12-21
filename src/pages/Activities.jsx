@@ -191,6 +191,9 @@ export default function Activities() {
       activity_date: a.activity_date,
       notes: a.notes || '',
       source: a.source,
+      import_format: d.import_format || null,
+      elevation_gain_m: d.elevation_gain_m || null,
+      avg_hr: d.avg_hr || null,
       calories_burned: a.calories_burned,
       ...(d.speed ? { speed: String(d.speed), incline: String(d.incline ?? 0) } : {}),
       ...(d.intensity ? { intensity: d.intensity } : {}),
@@ -351,9 +354,15 @@ export default function Activities() {
             <div className="sheet-body">
               {isDevice ? (
                 <div className="info-box">
-                  <b>Cihazdan aktarılan kayıt (simülasyon)</b>
+                  <b>
+                    {form.import_format
+                      ? `Cihaz dosyasından aktarılan kayıt (${form.source} · ${form.import_format})`
+                      : 'Cihazdan aktarılan kayıt (simülasyon)'}
+                  </b>
                   <p>
-                    Bu cihaz kaydı düzenlenemez, istersen silebilirsin: {form.type}, {form.duration_min} dk, {form.calories_burned} kcal.
+                    Bu cihaz kaydı düzenlenemez, istersen silebilirsin: {form.type}, {form.duration_min} dk, {form.calories_burned} kcal
+                    {form.elevation_gain_m ? `, +${form.elevation_gain_m} m yükseklik` : ''}
+                    {form.avg_hr ? `, ort. ${form.avg_hr} bpm` : ''}.
                   </p>
                 </div>
               ) : (

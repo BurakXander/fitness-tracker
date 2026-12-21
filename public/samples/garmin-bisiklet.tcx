@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+  <Activities>
+    <Activity Sport="Biking">
+      <Id>2026-12-17T17:30:00Z</Id>
+      <Lap StartTime="2026-12-17T17:30:00Z">
+        <TotalTimeSeconds>2400</TotalTimeSeconds>
+        <DistanceMeters>14200</DistanceMeters>
+        <Calories>465</Calories>
+        <AverageHeartRateBpm><Value>144</Value></AverageHeartRateBpm>
+        <Track>
+          <Trackpoint><AltitudeMeters>12</AltitudeMeters><HeartRateBpm><Value>132</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>24</AltitudeMeters><HeartRateBpm><Value>141</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>42</AltitudeMeters><HeartRateBpm><Value>152</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>58</AltitudeMeters><HeartRateBpm><Value>158</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>48</AltitudeMeters><HeartRateBpm><Value>147</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>65</AltitudeMeters><HeartRateBpm><Value>156</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>39</AltitudeMeters><HeartRateBpm><Value>140</Value></HeartRateBpm></Trackpoint>
+          <Trackpoint><AltitudeMeters>18</AltitudeMeters><HeartRateBpm><Value>134</Value></HeartRateBpm></Trackpoint>
+        </Track>
+      </Lap>
+      <Creator><Name>Garmin Forerunner 255</Name></Creator>
+    </Activity>
+  </Activities>
+</TrainingCenterDatabase>

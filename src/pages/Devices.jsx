@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import WearableImportCard from '../components/WearableImportCard'
 
 const DEVICE_INFO = {
   Fitbit: { icon: '⌚', color: '#00b0b9' },
@@ -35,6 +36,7 @@ const timeAgo = (iso) => {
 
 export default function Devices() {
   const { user, profile } = useAuth()
+  const [tab, setTab] = useState('import')
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({ device_type: '', name: '' })
@@ -176,61 +178,78 @@ export default function Devices() {
     <div className="devices-page">
       <div className="meals-head">
         <h1>Cihazlar</h1>
-        <button className="btn-small" onClick={openAdd}>+ Cihaz</button>
+        {tab === 'devices' && (
+          <button className="btn-small" onClick={openAdd}>+ Cihaz</button>
+        )}
       </div>
 
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
-      <p className="muted device-count">{devices.length} / {MAX_DEVICES} cihaz bağlı</p>
-
-      {loading ? (
-        <p className="empty">Yükleniyor...</p>
-      ) : devices.length === 0 ? (
-        <div className="card">
-          <p className="empty">Henüz bağlı cihaz yok.</p>
-          <button type="button" className="btn-block" onClick={openAdd}>Cihaz bağla</button>
-        </div>
-      ) : (
-        <div className="device-list">
-          {devices.map((d) => {
-            const info = DEVICE_INFO[d.device_type] || { icon: '⌚', color: 'var(--muted)' }
-            const syncing = syncingId === d.id
-            return (
-              <div className={`device-card ${d.connected ? '' : 'off'}`} key={d.id}>
-                <div className="device-top">
-                  <span className="device-icon" style={{ '--c': info.color }}>{info.icon}</span>
-                  <div className="device-info">
-                    <b>{d.name}</b>
-                    <span className="muted">{d.device_type}</span>
-                  </div>
-                  <label className="toggle-switch" title={d.connected ? 'Bağlantıyı kes' : 'Bağlan'}>
-                    <input type="checkbox" checked={d.connected} onChange={() => toggleConnection(d)}
-                      aria-label={`${d.name} bağlantısı`} />
-                    <span />
-                  </label>
-                </div>
-
-                <div className="device-sync">
-                  <div>
-                    <small className="muted">Son senkronizasyon</small>
-                    <span>{timeAgo(d.last_sync)}</span>
-                  </div>
-                  <button type="button" className="btn-small" onClick={() => handleSync(d)} disabled={syncing || !d.connected}>
-                    <span className={syncing ? 'spin' : ''}>⟳</span> {syncing ? 'Senkronize ediliyor' : 'Senkronize et'}
-                  </button>
-                </div>
-
-                <button type="button" className="device-remove" onClick={() => handleDelete(d)}>Cihazı kaldır</button>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      <div className="info-box">
-        <b>ℹ️ Simülasyon</b>
-        <p>Bu sürümde cihaz verileri simüle edilir: senkronizasyonda rastgele örnek aktiviteler oluşturulur. Gerçek entegrasyonda aynı akış cihazın API’sinden veri çeker.</p>
+      <div className="segmented segmented-left device-tabs">
+        <button type="button" className={tab === 'import' ? 'on' : ''} onClick={() => setTab('import')}>
+          Dosya İçe Aktar
+        </button>
+        <button type="button" className={tab === 'devices' ? 'on' : ''} onClick={() => setTab('devices')}>
+          Bağlı Cihazlar ({devices.length})
+        </button>
       </div>
+
+      {tab === 'import' ? (
+        <WearableImportCard devices={devices} onImported={load} showMessage={showMessage} />
+      ) : (
+        <>
+          <p className="muted device-count">{devices.length} / {MAX_DEVICES} cihaz bağlı</p>
+
+          {loading ? (
+            <p className="empty">Yükleniyor...</p>
+          ) : devices.length === 0 ? (
+            <div className="card">
+              <p className="empty">Henüz bağlı cihaz yok.</p>
+              <button type="button" className="btn-block" onClick={openAdd}>Cihaz bağla</button>
+            </div>
+          ) : (
+            <div className="device-list">
+              {devices.map((d) => {
+                const info = DEVICE_INFO[d.device_type] || { icon: '⌚', color: 'var(--muted)' }
+                const syncing = syncingId === d.id
+                return (
+                  <div className={`device-card ${d.connected ? '' : 'off'}`} key={d.id}>
+                    <div className="device-top">
+                      <span className="device-icon" style={{ '--c': info.color }}>{info.icon}</span>
+                      <div className="device-info">
+                        <b>{d.name}</b>
+                        <span className="muted">{d.device_type}</span>
+                      </div>
+                      <label className="toggle-switch" title={d.connected ? 'Bağlantıyı kes' : 'Bağlan'}>
+                        <input type="checkbox" checked={d.connected} onChange={() => toggleConnection(d)}
+                          aria-label={`${d.name} bağlantısı`} />
+                        <span />
+                      </label>
+                    </div>
+
+                    <div className="device-sync">
+                      <div>
+                        <small className="muted">Son senkronizasyon</small>
+                        <span>{timeAgo(d.last_sync)}</span>
+                      </div>
+                      <button type="button" className="btn-small" onClick={() => handleSync(d)} disabled={syncing || !d.connected}>
+                        <span className={syncing ? 'spin' : ''}>⟳</span> {syncing ? 'Senkronize ediliyor' : 'Senkronize et'}
+                      </button>
+                    </div>
+
+                    <button type="button" className="device-remove" onClick={() => handleDelete(d)}>Cihazı kaldır</button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          <div className="info-box">
+            <b>ℹ️ Simülasyon</b>
+            <p>Bu sekmedeki hızlı senkronizasyon rastgele örnek aktiviteler üretir. Gerçek saat/uygulama kayıtlarını aktarmak için <b>Dosya İçe Aktar</b> sekmesini kullanabilirsin.</p>
+          </div>
+        </>
+      )}
 
       {sheetOpen && (
         <div className="sheet-backdrop" onClick={() => setSheetOpen(false)}>
