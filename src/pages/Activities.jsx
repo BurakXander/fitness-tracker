@@ -6,6 +6,7 @@ import {
   ACTIVITY_TYPES, INTENSITIES, EXERCISES, REST_OPTIONS, estimateActivity, describeDetails,
 } from '../utils/activityCalc'
 import { WORKOUT_TEMPLATES } from '../utils/workoutAnalytics'
+import LiveWorkoutSheet from '../components/LiveWorkoutSheet'
 
 const TYPES = Object.keys(ACTIVITY_TYPES)
 const ICONS = Object.fromEntries(TYPES.map((t) => [t, ACTIVITY_TYPES[t].icon]))
@@ -55,6 +56,7 @@ export default function Activities() {
   const [form, setForm] = useState(emptyForm())
   const [editingId, setEditingId] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [liveOpen, setLiveOpen] = useState(false)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null) // { type, text }
   const [submitting, setSubmitting] = useState(false)
@@ -292,6 +294,7 @@ export default function Activities() {
         <h1>Aktiviteler</h1>
         <div className="head-btns">
           <button className="icon-btn" aria-label="CSV indir" onClick={exportCsv}>⭳</button>
+          <button className="btn-small btn-secondary" onClick={() => setLiveOpen(true)}>⏱ Canlı</button>
           <button className="btn-small" onClick={openAdd}>+ Aktivite</button>
         </div>
       </div>
@@ -573,6 +576,19 @@ export default function Activities() {
             </div>
           </form>
         </div>
+      )}
+      {liveOpen && (
+        <LiveWorkoutSheet
+          userId={user.id}
+          weightKg={profile?.weight_kg}
+          lastStrength={lastStrength}
+          onClose={() => setLiveOpen(false)}
+          onSaved={() => {
+            setLiveOpen(false)
+            load()
+          }}
+          showMessage={showMessage}
+        />
       )}
     </div>
   )

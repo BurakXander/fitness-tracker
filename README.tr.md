@@ -7,13 +7,14 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 ## Özellikler
 
 - **Kayıt / giriş:** E-posta ve şifre ile kayıt, giriş, şifre sıfırlama (Supabase Auth).
-- **Aktivite takibi:** Antrenman ekleme, düzenleme, silme; yakılan kalori (boş bırakılırsa otomatik hesaplanır); CSV dışa aktarma.
-- **Beslenme (diyet) kaydı:** Haftalık görünümde öğün kaydı, yiyecek veritabanı, kendi yiyeceklerini ekleme, favoriler, kalori ve makro (protein/yağ/karbonhidrat) değerleri; CSV dışa aktarma.
-- **Hedefler:** Hedef oluşturma, ilerleme güncelleme, süresi dolan hedef uyarısı.
-- **İlerleme raporları:** Kilo, kalori ve aktivite grafikleri (Recharts), kilo kaydı.
-- **Giyilebilir cihazlar:** Fitbit, Apple Watch, Garmin ve Samsung Galaxy Watch için simülasyon. Senkronizasyon rastgele örnek aktiviteler oluşturur; gerçek cihazlara veya API'lerine bağlanmaz.
-- **Ana sayfa:** Günlük özet, VKİ, günlük kalori ihtiyacı (Mifflin-St Jeor) ve koçtan gelen tavsiyeler.
-- **Admin paneli:** Kullanıcı rollerini değiştirme, aktivite kayıtlarını yönetme, kullanıcılara kişisel tavsiye yazma.
+- **Aktivite takibi:** Antrenman ekleme, düzenleme, silme; hız/eğim, set/tekrar ve yoğunluk bazlı kalori hesabı; **canlı antrenman modu** (set takibi ve otomatik dinlenme sayacı); hazır antrenman şablonları; CSV dışa aktarma.
+- **Beslenme (diyet) kaydı:** Haftalık görünümde öğün kaydı, 180+ yiyecek veritabanı, kendi yiyeceklerini ekleme, favoriler, önceki günden öğün kopyalama, kalori ve makro (protein/yağ/karbonhidrat) değerleri; CSV dışa aktarma.
+- **Hedefler:** Hedef oluşturma, ilerleme güncelleme, gerçek aktivite ve kilo kayıtlarından otomatik ilerleme önerisi, süresi dolan hedef uyarısı.
+- **İlerleme ve analitik:** Kilo (trend çizgisi), enerji ve aktivite grafikleri (Recharts); **Güç ve Kişisel Rekorlar (PR / tahmini 1RM)** ve kas grubu set dağılımı; **Haftalık Sağlık Raporu (PDF / yazdır)**.
+- **Giyilebilir cihazlar:** Apple Health (`.xml`), Strava/Garmin/Apple Watch (`.gpx`, `.tcx`) ve Fitbit/genel (`.csv`) dosyalarından gerçek antrenman aktarımı (yükseklik profili ve tekrar kayıt koruması ile); ek olarak hızlı cihaz simülasyonu.
+- **Ana sayfa:** Günlük/haftalık beslenme özeti, 4'lü analiz kartları, **28 günlük alışkanlık serisi (streak) ısı haritası**, VKİ ve koç tavsiyeleri.
+- **Admin paneli:** Kullanıcı rollerini değiştirme, kullanıcı ve aktivite kayıtlarını yönetme, kullanıcılara kişisel tavsiye yazma.
+- **PWA desteği:** Mobil ve masaüstü tarayıcılardan uygulama olarak kurulabilir.
 
 ## Kullanıcı rolleri
 
@@ -41,7 +42,7 @@ Gereksinim: [Node.js](https://nodejs.org) (güncel LTS) ve bir [Supabase](https:
    npm install
    ```
 
-2. Proje kök klasöründe `.env.local` dosyası oluşturup Supabase bilgilerinizi yazın (Supabase panelinde **Project Settings → API**). Tırnak kullanmayın:
+2. `.env.example` dosyasını `.env.local` olarak kopyalayıp Supabase bilgilerinizi yazın (Supabase panelinde **Project Settings → API**). Tırnak kullanmayın:
 
    ```env
    VITE_SUPABASE_URL=https://proje-id.supabase.co
@@ -50,7 +51,7 @@ Gereksinim: [Node.js](https://nodejs.org) (güncel LTS) ve bir [Supabase](https:
 
    `service_role` anahtarını kullanmayın ve `.env.local` dosyasını GitHub'a yüklemeyin (`.gitignore` bunu zaten dışarıda bırakır).
 
-3. Supabase projesinde aşağıdaki tabloların bulunması gerekir: `profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`.
+3. Supabase projesinde **SQL Editor** üzerinden `supabase/schema.sql` dosyasını çalıştırın. Bu dosya tüm 8 tabloyu (`profiles`, `meals`, `foods`, `activities`, `goals`, `advice`, `devices`, `weight_logs`), RLS güvenlik kurallarını, kullanıcı oluşturma tetikleyicisini ve `admin_delete_user` fonksiyonunu tek seferde kurar.
 
 4. Uygulamayı başlatın ve terminalde görünen adresi (genellikle `http://localhost:5173`) açın:
 
@@ -59,6 +60,11 @@ Gereksinim: [Node.js](https://nodejs.org) (güncel LTS) ve bir [Supabase](https:
    ```
 
 Diğer komutlar: `npm run build` (üretim derlemesi), `npm run preview` (derlemeyi önizleme), `npm run lint` (kod denetimi), `npm test` (testleri çalıştırma).
+
+### Docker veya Vercel ile hızlı yayın
+
+- **Docker:** `.env` dosyasında `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` değerlerini tanımlayıp `docker compose up --build` komutuyla `http://localhost:8080` adresinde çalıştırabilirsiniz.
+- **Vercel:** Depoyu Vercel'e bağlayıp aynı iki ortam değişkenini eklemeniz yeterlidir (`vercel.json` SPA yönlendirmesini otomatik sağlar).
 
 ## Proje yapısı
 
@@ -88,4 +94,6 @@ Kalori, enerji harcaması ve VKİ değerleri tahmindir; tıbbi tavsiye değildir
 
 ## Ekip
 
-Bu proje 3 kişilik bir ekip tarafından geliştirilmiştir. Ekip üyelerinin adlarını buraya ekleyin.
+- Burak Efe Güngör
+- Ahmet Berk Çitil
+- Ramazan Cici
