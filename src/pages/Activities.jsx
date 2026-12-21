@@ -5,6 +5,7 @@ import { downloadCSV } from '../utils/exportCsv'
 import {
   ACTIVITY_TYPES, INTENSITIES, EXERCISES, REST_OPTIONS, estimateActivity, describeDetails,
 } from '../utils/activityCalc'
+import { WORKOUT_TEMPLATES } from '../utils/workoutAnalytics'
 
 const TYPES = Object.keys(ACTIVITY_TYPES)
 const ICONS = Object.fromEntries(TYPES.map((t) => [t, ACTIVITY_TYPES[t].icon]))
@@ -88,6 +89,24 @@ export default function Activities() {
   const mode = ACTIVITY_TYPES[form.type]?.mode
   const est = estimateActivity(form, profile?.weight_kg)
   const isDevice = Boolean(editingId && form.source && form.source !== 'manual')
+  const lastStrength = useMemo(
+    () => items.find((i) => i.details?.exercises?.length > 0) || null,
+    [items]
+  )
+
+  const applyTemplate = (exercises, rest = '90') => {
+    setForm((f) => ({
+      ...f,
+      rest: String(rest),
+      exercises: exercises.map((x) => ({
+        name: x.name,
+        sets: String(x.sets),
+        reps: String(x.reps),
+        kg: x.kg == null ? '' : String(x.kg),
+      })),
+    }))
+    setErrors((e) => ({ ...e, exercises: undefined }))
+  }
 
   const validate = () => {
     const e = {}
@@ -445,6 +464,32 @@ export default function Activities() {
 
                   {mode === 'strength' && (
                     <>
+                      {!editingId && (
+                        <>
+                          <label>Hızlı şablon</label>
+                          <div className="chip-scroll">
+                            {lastStrength && (
+                              <button
+                                type="button"
+                                className="chip"
+                                onClick={() => applyTemplate(lastStrength.details.exercises, lastStrength.details.rest || 90)}
+                              >
+                                ↺ Son antrenman
+                              </button>
+                            )}
+                            {WORKOUT_TEMPLATES.map((tpl) => (
+                              <button
+                                key={tpl.key}
+                                type="button"
+                                className="chip"
+                                onClick={() => applyTemplate(tpl.exercises, tpl.rest)}
+                              >
+                                {tpl.label}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
                       <label>Hareketler</label>
                       <div className="exercise-list">
                         <div className="exercise-row exercise-head">

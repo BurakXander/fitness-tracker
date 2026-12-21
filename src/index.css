@@ -743,3 +743,38 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .elev-wrap { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
 .elev-svg { width: 100%; height: 42px; display: block; }
 .elev-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.progress-tabs { flex-wrap: wrap; }
+.range-only-card { padding: 12px 16px; }
+.range-only-card .range-pills { margin-top: 0; }
+.sub-heading { font-size: 15px; font-weight: 700; margin: 18px 0 8px; color: var(--text); }
+.pr-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+}
+.pr-row:last-child { border-bottom: none; }
+.pr-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pr-stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
+.pr-stats b { color: var(--c-protein); font-size: 15px; }
+.report-tiles { margin: 16px 0 4px; }
+.macro-split-bar {
+  display: flex; height: 10px; border-radius: 999px; overflow: hidden;
+  background: var(--surface-3); margin: 8px 0 12px;
+}
+.report-macros { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; color: var(--muted); }
+.report-macros span { display: inline-flex; align-items: center; gap: 6px; }
+.report-macros b { color: var(--text); }
+.report-adherence { margin-top: 14px; }
+.report-note { display: block; margin-top: 16px; }
+.goal-actions-row { display: flex; border-top: 1px solid var(--border); }
+.goal-actions-row .goal-progress-btn { border-top: none; flex: 1; }
+.goal-auto-btn { color: var(--c-carbs); border-left: 1px solid var(--border); }
+
+@media print {
+  body { background: #fff; color: #111; }
+  .navbar, .bottom-nav, .no-print, .meals-head button { display: none !important; }
+  .content { max-width: 100%; padding: 0; }
+  .card, .tile { background: #fff; border: 1px solid #d4d4d8; color: #111; box-shadow: none; }
+  .muted, .tile span, .report-macros { color: #52525b; }
+  .tile b, .report-macros b { color: #111; }
+}

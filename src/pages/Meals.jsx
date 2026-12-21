@@ -35,6 +35,7 @@ export default function Meals() {
   const [recent, setRecent] = useState([])
   const [sheet, setSheet] = useState(null)
   const [message, setMessage] = useState(null)
+  const [copying, setCopying] = useState(false)
 
   const targets = useMemo(() => calcMacroTargets(profile), [profile])
   const week = useMemo(() => weekOf(selectedDate), [selectedDate])
@@ -176,6 +177,54 @@ export default function Meals() {
     setSelectedDate(t > today() ? today() : t)
   }
 
+  const copyPrevDay = async () => {
+    const prevDate = addDays(selectedDate, -1)
+    setCopying(true)
+    const { data, error } = await supabase
+      .from('meals')
+      .select('food_name, meal_type, meal_time, calories, protein, carbs, fat')
+      .eq('user_id', user.id)
+      .eq('meal_date', prevDate)
+
+    if (error) {
+      setCopying(false)
+      showMessage('error', 'Önceki gün yüklenemedi: ' + error.message)
+      return
+    }
+    if (!data || data.length === 0) {
+      setCopying(false)
+      showMessage('error', 'Önceki gün için kopyalanacak öğün bulunamadı.')
+      return
+    }
+    if (
+      dayMeals.length > 0 &&
+      !window.confirm(`Bu günde zaten ${dayMeals.length} kayıt var. Önceki günün ${data.length} kaydı eklensin mi?`)
+    ) {
+      setCopying(false)
+      return
+    }
+
+    const rows = data.map((m) => ({
+      user_id: user.id,
+      meal_date: selectedDate,
+      food_name: m.food_name,
+      meal_type: m.meal_type,
+      meal_time: m.meal_time,
+      calories: m.calories,
+      protein: m.protein,
+      carbs: m.carbs,
+      fat: m.fat,
+    }))
+    const { error: insertErr } = await supabase.from('meals').insert(rows)
+    setCopying(false)
+    if (insertErr) {
+      showMessage('error', 'Kopyalanamadı: ' + insertErr.message)
+      return
+    }
+    showMessage('success', `Önceki günden ${rows.length} öğün kopyalandı.`)
+    loadMeals()
+  }
+
   return (
     <div className="meals-page">
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
@@ -190,6 +239,14 @@ export default function Meals() {
           {!isToday && (
             <button className="btn-small btn-secondary" onClick={() => setSelectedDate(today())}>Bugün</button>
           )}
+          <button
+            className="btn-small btn-secondary"
+            disabled={copying}
+            onClick={copyPrevDay}
+            title="Bir önceki günün öğünlerini bu güne kopyala"
+          >
+            {copying ? '...' : '↺ Önceki gün'}
+          </button>
           <button className="icon-btn" aria-label="Önceki hafta" onClick={() => setSelectedDate(addDays(selectedDate, -7))}>‹</button>
           <button className="icon-btn" aria-label="Sonraki hafta" disabled={nextDisabled} onClick={goNextWeek}>›</button>
           <button className="icon-btn" aria-label="CSV indir" onClick={exportCsv}>⭳</button>
