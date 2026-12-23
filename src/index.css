@@ -829,3 +829,17 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .set-check.on { background: var(--c-carbs); color: #111; }
+
+/* ---------- Koç paneli ---------- */
+.client-card { border-bottom: 1px solid var(--border); }
+.client-card:last-child { border-bottom: none; }
+.client-main {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px;
+  background: none; color: var(--text); text-align: left; border-radius: 0;
+}
+.client-main:hover { background: var(--surface-2); }
+.client-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 16px 16px; }
+.client-activity { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; width: 100%; font-size: 14px; }
+.client-activity span { color: var(--muted); }
+.badge-warn { background: rgba(242, 184, 75, 0.18); color: #f2b84b; }
+.coach-form { margin: 20px 0; scroll-margin-top: 80px; }

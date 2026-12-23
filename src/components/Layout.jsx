@@ -21,10 +21,10 @@ const moreLinks = [
   { to: '/profile', label: 'Profil', icon: '👤' },
 ]
 
-const MORE_PATHS = [...moreLinks.map((l) => l.to), '/admin']
+const MORE_PATHS = [...moreLinks.map((l) => l.to), '/admin', '/coach']
 
 export default function Layout() {
-  const { profile, isAdmin, signOut } = useAuth()
+  const { profile, isAdmin, isCoach, signOut } = useAuth()
   const [moreOpen, setMoreOpen] = useState(false)
   const { pathname } = useLocation()
   const close = () => setMoreOpen(false)
@@ -37,6 +37,7 @@ export default function Layout() {
           {links.map((l) => (
             <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
           ))}
+          {isCoach && <NavLink to="/coach">Koç Paneli</NavLink>}
           {isAdmin && <NavLink to="/admin">Admin Paneli</NavLink>}
         </div>
         <div className="nav-user">
@@ -83,6 +84,12 @@ export default function Layout() {
                   {l.label}
                 </Link>
               ))}
+              {isCoach && (
+                <Link to="/coach" className="more-item" onClick={close}>
+                  <span>📋</span>
+                  Koç Paneli
+                </Link>
+              )}
               {isAdmin && (
                 <Link to="/admin" className="more-item" onClick={close}>
                   <span>🛡️</span>

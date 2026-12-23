@@ -12,6 +12,7 @@ const Goals = lazy(() => import('./pages/Goals'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Devices = lazy(() => import('./pages/Devices'))
 const Admin = lazy(() => import('./pages/Admin'))
+const Coach = lazy(() => import('./pages/Coach'))
 const Profile = lazy(() => import('./pages/Profile'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
@@ -42,13 +43,21 @@ export default function App() {
         <Route path="/progress" element={<Progress />} />
         <Route path="/devices" element={<Devices />} />
         <Route
-        path="/admin"
-        element={
-        <ProtectedRoute adminOnly>
-        <Admin />
-        </ProtectedRoute>
-  }
-/>
+          path="/coach"
+          element={
+            <ProtectedRoute roles={['coach']}>
+              <Coach />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute roles={['admin']}>
+              <Admin />
+            </ProtectedRoute>
+          }
+        />
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

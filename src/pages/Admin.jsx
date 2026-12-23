@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import AdviceForm from '../components/AdviceForm'
 
 const TABS = ['Kullanıcılar', 'Aktivite Kayıtları', 'Tavsiyeler']
 
@@ -9,13 +10,12 @@ const ICONS = {
   'Ağırlık / Fitness': '🏋️', Yoga: '🧘', Futbol: '⚽', Diğer: '✨',
 }
 
-// Hızlı tavsiye şablonları
-const TEMPLATES = [
-  'Bu hafta kardiyo sürenizi 2 gün artırmanızı öneririm.',
-  'Protein hedefinize daha çok yaklaşmak için her öğüne bir protein kaynağı ekleyin.',
-  'Kilo kayıtlarınızı haftada en az 3 kez girerseniz trend daha doğru hesaplanır.',
-  'Harika gidiyorsunuz! Mevcut programınıza aynı şekilde devam edin.',
+const ROLES = [
+  { key: 'user', label: 'Kullanıcı' },
+  { key: 'coach', label: 'Koç' },
+  { key: 'admin', label: 'Admin' },
 ]
+const roleLabel = (key) => ROLES.find((r) => r.key === key)?.label ?? key
 
 const initials = (p) =>
   (p.full_name || p.email || '?')
@@ -42,9 +42,7 @@ export default function Admin() {
 
   const [search, setSearch] = useState('')
   const [actFilter, setActFilter] = useState('')
-  const [adviceForm, setAdviceForm] = useState({ user_id: '', message: '' })
-  const [adviceErrors, setAdviceErrors] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const [adviceUser, setAdviceUser] = useState('') // Tavsiye formunda seçili kullanıcı
 
   const showMessage = useCallback((type, text) => {
     setMessage({ type, text })
@@ -83,7 +81,7 @@ export default function Admin() {
       showMessage('error', 'Kendi rolünü değiştiremezsin.')
       return
     }
-    if (!window.confirm(`${u.full_name || u.email} kullanıcısının rolü "${role}" olarak değiştirilsin mi?`)) return
+    if (!window.confirm(`${u.full_name || u.email} kullanıcısının rolü "${roleLabel(role)}" olarak değiştirilsin mi?`)) return
     const { error } = await supabase.from('profiles').update({ role }).eq('id', u.id)
     if (error) showMessage('error', 'Rol değiştirilemedi: ' + error.message)
     else {
@@ -123,40 +121,13 @@ export default function Admin() {
   }
 
   const adviseUser = (u) => {
-    setAdviceForm({ user_id: u.id, message: '' })
-    setAdviceErrors({})
+    setAdviceUser(u.id)
     setTab('Tavsiyeler')
   }
 
   const filteredActs = actFilter ? activities.filter((a) => a.user_id === actFilter) : activities
 
   // ---- Tavsiyeler ----
-  const sendAdvice = async (ev) => {
-    ev.preventDefault()
-    const e = {}
-    if (!adviceForm.user_id) e.user_id = 'Lütfen bir kullanıcı seçin.'
-    const len = adviceForm.message.trim().length
-    if (len < 10) e.message = 'Tavsiye en az 10 karakter olmalı.'
-    else if (len > 500) e.message = 'Tavsiye en fazla 500 karakter olabilir.'
-    setAdviceErrors(e)
-    if (Object.keys(e).length > 0) return
-
-    setSubmitting(true)
-    const { error } = await supabase.from('advice').insert({
-      user_id: adviceForm.user_id,
-      admin_id: user.id,
-      message: adviceForm.message.trim(),
-    })
-    setSubmitting(false)
-    if (error) {
-      showMessage('error', 'Gönderilemedi: ' + error.message)
-      return
-    }
-    showMessage('success', 'Tavsiye gönderildi.')
-    setAdviceForm({ user_id: '', message: '' })
-    load()
-  }
-
   const deleteAdvice = async (a) => {
     if (!window.confirm('Bu tavsiye silinsin mi?')) return
     const { error } = await supabase.from('advice').delete().eq('id', a.id)
@@ -180,7 +151,7 @@ export default function Admin() {
 
       <div className="tile-row">
         <div className="tile"><span>Kullanıcı</span><b>{users.length}</b></div>
-        <div className="tile"><span>Admin</span><b>{users.filter((u) => u.role === 'admin').length}</b></div>
+        <div className="tile"><span>Admin / Koç</span><b>{users.filter((u) => u.role === 'admin').length} / {users.filter((u) => u.role === 'coach').length}</b></div>
         <div className="tile"><span>Aktivite kaydı</span><b>{activities.length}</b></div>
         <div className="tile"><span>Gönderilen tavsiye</span><b>{advice.length}</b></div>
       </div>
@@ -213,10 +184,10 @@ export default function Admin() {
                     </div>
                     <div className="admin-actions">
                       <div className="segmented role-toggle" aria-label="Rol">
-                        {['user', 'admin'].map((r) => (
-                          <button key={r} type="button" disabled={me} className={u.role === r ? 'on' : ''}
-                            onClick={() => u.role !== r && changeRole(u, r)}>
-                            {r === 'admin' ? 'Admin' : 'Kullanıcı'}
+                        {ROLES.map((r) => (
+                          <button key={r.key} type="button" disabled={me} className={u.role === r.key ? 'on' : ''}
+                            onClick={() => u.role !== r.key && changeRole(u, r.key)}>
+                            {r.label}
                           </button>
                         ))}
                       </div>
@@ -267,41 +238,16 @@ export default function Admin() {
 
       {tab === 'Tavsiyeler' && (
         <>
-          <form className="card" onSubmit={sendAdvice} noValidate>
-            <h2>Kişisel tavsiye gönder</h2>
-            <label htmlFor="adv-user">Kullanıcı</label>
-            <select id="adv-user" value={adviceForm.user_id}
-              onChange={(e) => setAdviceForm({ ...adviceForm, user_id: e.target.value })}
-              className={adviceErrors.user_id ? 'invalid' : ''}>
-              <option value="">Seçin...</option>
-              {users.filter((u) => u.id !== user.id).map((u) => (
-                <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
-              ))}
-            </select>
-            {adviceErrors.user_id && <span className="field-error">{adviceErrors.user_id}</span>}
-
-            <label htmlFor="adv-msg">Tavsiye</label>
-            <div className="chip-scroll">
-              {TEMPLATES.map((t) => (
-                <button key={t} type="button" className="chip template-chip"
-                  onClick={() => setAdviceForm({ ...adviceForm, message: t })}>
-                  {t.length > 38 ? t.slice(0, 38) + '…' : t}
-                </button>
-              ))}
-            </div>
-            <textarea id="adv-msg" rows="3" value={adviceForm.message}
-              onChange={(e) => setAdviceForm({ ...adviceForm, message: e.target.value })}
-              className={adviceErrors.message ? 'invalid' : ''}
-              placeholder="Örn: Bu hafta kardiyo sürenizi 2 gün artırmanızı öneririm." />
-            <small className={`muted counter ${adviceForm.message.length > 500 ? 'text-danger' : ''}`}>
-              {adviceForm.message.length}/500
-            </small>
-            {adviceErrors.message && <span className="field-error">{adviceErrors.message}</span>}
-
-            <button type="submit" className="btn-block" disabled={submitting}>
-              {submitting ? 'Gönderiliyor...' : 'Gönder'}
-            </button>
-          </form>
+          <AdviceForm
+            users={users.filter((u) => u.id !== user.id)}
+            userId={adviceUser}
+            onUserChange={setAdviceUser}
+            onSent={() => {
+              showMessage('success', 'Tavsiye gönderildi.')
+              load()
+            }}
+            onError={(text) => showMessage('error', text)}
+          />
 
           <h2 className="section-heading">Gönderilen tavsiyeler</h2>
           {advice.length === 0 ? (

@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe sürüm](./README.tr.md)
 
-A personal health and fitness tracking app developed for the CENG 475 course. Users log their workouts, diet and goals, and follow their progress with charts. Admins manage users and write personalized fitness advice.
+A personal health and fitness tracking app developed for the CENG 475 course. Users log their workouts, diet and goals, and follow their progress with charts. Coaches follow users and write advice; admins manage users and activity logs.
 
 ## Features
 
@@ -13,6 +13,7 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 - **Progress & analytics:** Weight (trend line), energy and activity charts (Recharts); **Strength & Personal Records (PR / estimated 1RM)** and muscle-group set volume; **Weekly Health Report (PDF / print)**.
 - **Wearable devices:** Real workout import from Apple Health (`.xml`), Strava/Garmin/Apple Watch (`.gpx`, `.tcx`) and Fitbit/generic (`.csv`) files with elevation profile preview and duplicate detection, alongside quick device simulation.
 - **Dashboard:** Daily/weekly nutrition summary, 4-card insights grid, **28-day habit streak heatmap**, BMI and coach advice.
+- **Coach panel:** Follow users' workouts, spot inactive users and write personal advice.
 - **Admin panel:** Change user roles, manage users and activity logs, and write personal advice.
 - **PWA support:** Installable as an app on mobile and desktop browsers.
 
@@ -21,6 +22,7 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 | Role | Permissions |
 |---|---|
 | `user` | Manages their own profile, activities, meals, goals, weight logs and simulated devices. |
+| `coach` | Views users and their workouts, writes advice and deletes only their own advice. Cannot change roles or delete users/activities. |
 | `admin` | Changes user roles, manages activity logs, adds/deletes advice. Only this role can open the admin panel. |
 
 The role is stored in the `profiles.role` field. Page access is controlled by the `ProtectedRoute` component.
@@ -75,7 +77,7 @@ src/
   components/         Layout, ProtectedRoute, ErrorBoundary, AddFoodSheet
   context/            AuthContext (session, profile, role)
   pages/              Login, Register, Dashboard, Activities, Meals, Goals,
-                      Progress, Strategy, Devices, Profile, Admin, password reset pages
+                      Progress, Strategy, Devices, Profile, Coach, Admin, password reset pages
   lib/                supabaseClient (Supabase connection)
   utils/              calculations (BMR, calorie, macro calculations), exportCsv
   data/               foodDatabase (built-in food list)

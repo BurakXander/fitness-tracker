@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { ACTIVITY_LEVELS, calcDailyTarget, isConfirmedAdult } from '../utils/calculations'
 
 export default function Profile() {
-  const { user, profile, isAdmin, refreshProfile, signOut } = useAuth()
+  const { user, profile, isAdmin, isCoach, refreshProfile, signOut } = useAuth()
   const [pwOpen, setPwOpen] = useState(false)
   const [form, setForm] = useState({
   full_name: profile?.full_name || '',
@@ -103,7 +103,7 @@ export default function Profile() {
         <div className="profile-id">
           <b>{profile?.full_name || 'İsimsiz kullanıcı'}</b>
           <span className="muted">{profile?.email || user?.email}</span>
-          <span className={`badge ${isAdmin ? 'badge-green' : ''}`}>{isAdmin ? 'Admin' : 'Kullanıcı'}</span>
+          <span className={`badge ${isAdmin || isCoach ? 'badge-green' : ''}`}>{isAdmin ? 'Admin' : isCoach ? 'Koç' : 'Kullanıcı'}</span>
         </div>
       </div>
 

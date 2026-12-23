@@ -1,8 +1,9 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
-export default function ProtectedRoute({ children, adminOnly = false }) {
-  const { session, isAdmin, loading, authError, retryProfile, signOut } = useAuth()
+// Oturumu olmayanları girişe yönlendirir. `roles` verilirse sayfayı yalnızca o roller açabilir.
+export default function ProtectedRoute({ children, roles }) {
+  const { session, profile, loading, authError, retryProfile, signOut } = useAuth()
 
   if (loading) return <div className="center-screen">Yükleniyor...</div>
   if (authError) return (
@@ -13,7 +14,7 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
     </div>
   )
   if (!session) return <Navigate to="/login" replace />
-  if (adminOnly && !isAdmin) return <Navigate to="/dashboard" replace />
+  if (roles && !roles.includes(profile?.role)) return <Navigate to="/dashboard" replace />
 
   return children
-}
+}

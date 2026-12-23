@@ -2,7 +2,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   full_name text,
-  role text not null default 'user' check (role in ('user', 'admin')),
+  role text not null default 'user' check (role in ('user', 'coach', 'admin')),
   height_cm numeric,
   weight_kg numeric,
   birth_year integer,
@@ -206,3 +206,46 @@ create policy "devices_own" on public.devices
 drop policy if exists "weight_logs_own" on public.weight_logs;
 create policy "weight_logs_own" on public.weight_logs
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Rolü yalnızca adminler değiştirebilir (kullanıcı kendini admin yapamaz)
+create or replace function public.protect_role()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.role is distinct from old.role
+     and auth.uid() is not null and not public.is_admin() then
+    raise exception 'Rol değiştirme yetkiniz yok';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_role_trigger on public.profiles;
+create trigger protect_role_trigger before update on public.profiles
+  for each row execute function public.protect_role();
+
+-- Koç mu?
+create or replace function public.is_coach()
+returns boolean language sql security definer stable set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'coach');
+$$;
+
+-- Koç: kullanıcıları ve aktiviteleri görür, sadece kendi tavsiyelerini yönetir
+drop policy if exists "profiles_coach_select" on public.profiles;
+create policy "profiles_coach_select" on public.profiles
+  for select using (role = 'user' and public.is_coach());
+
+drop policy if exists "activities_coach_select" on public.activities;
+create policy "activities_coach_select" on public.activities
+  for select using (public.is_coach());
+
+drop policy if exists "advice_coach_select" on public.advice;
+create policy "advice_coach_select" on public.advice
+  for select using (admin_id = auth.uid() and public.is_coach());
+
+drop policy if exists "advice_coach_insert" on public.advice;
+create policy "advice_coach_insert" on public.advice
+  for insert with check (admin_id = auth.uid() and public.is_coach());
+
+drop policy if exists "advice_coach_delete" on public.advice;
+create policy "advice_coach_delete" on public.advice
+  for delete using (admin_id = auth.uid() and public.is_coach());

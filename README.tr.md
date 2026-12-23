@@ -2,7 +2,7 @@
 
 🇬🇧 [English version](./README.md)
 
-CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulaması. Kullanıcılar antrenmanlarını, beslenmelerini ve hedeflerini kaydeder; ilerlemelerini grafiklerle izler. Yöneticiler kullanıcıları yönetir ve kişisel tavsiyeler yazar.
+CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulaması. Kullanıcılar antrenmanlarını, beslenmelerini ve hedeflerini kaydeder; ilerlemelerini grafiklerle izler. Koçlar kullanıcıları izler ve tavsiye yazar; yöneticiler kullanıcıları ve aktivite kayıtlarını yönetir.
 
 ## Özellikler
 
@@ -13,6 +13,7 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 - **İlerleme ve analitik:** Kilo (trend çizgisi), enerji ve aktivite grafikleri (Recharts); **Güç ve Kişisel Rekorlar (PR / tahmini 1RM)** ve kas grubu set dağılımı; **Haftalık Sağlık Raporu (PDF / yazdır)**.
 - **Giyilebilir cihazlar:** Apple Health (`.xml`), Strava/Garmin/Apple Watch (`.gpx`, `.tcx`) ve Fitbit/genel (`.csv`) dosyalarından gerçek antrenman aktarımı (yükseklik profili ve tekrar kayıt koruması ile); ek olarak hızlı cihaz simülasyonu.
 - **Ana sayfa:** Günlük/haftalık beslenme özeti, 4'lü analiz kartları, **28 günlük alışkanlık serisi (streak) ısı haritası**, VKİ ve koç tavsiyeleri.
+- **Koç paneli:** Kullanıcıların antrenmanlarını izleme, pasif kullanıcıları görme, kişisel tavsiye yazma.
 - **Admin paneli:** Kullanıcı rollerini değiştirme, kullanıcı ve aktivite kayıtlarını yönetme, kullanıcılara kişisel tavsiye yazma.
 - **PWA desteği:** Mobil ve masaüstü tarayıcılardan uygulama olarak kurulabilir.
 
@@ -21,6 +22,7 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 | Rol | Yetkiler |
 |---|---|
 | `user` | Kendi profilini, aktivitelerini, yemeklerini, hedeflerini, kilo kayıtlarını ve simüle edilen cihazlarını yönetir. |
+| `coach` | Kullanıcıları ve antrenmanlarını görür, tavsiye yazar, yalnızca kendi tavsiyelerini siler. Rol değiştiremez, kullanıcı veya aktivite silemez. |
 | `admin` | Kullanıcıların rolünü değiştirir, aktivite kayıtlarını yönetir, tavsiye ekler/siler. Admin paneline yalnızca bu rol girebilir. |
 
 Rol bilgisi `profiles.role` alanında tutulur. Sayfa erişimi `ProtectedRoute` bileşeniyle kontrol edilir.
@@ -75,7 +77,7 @@ src/
   components/         Layout, ProtectedRoute, ErrorBoundary, AddFoodSheet
   context/            AuthContext (oturum, profil, rol bilgisi)
   pages/              Login, Register, Dashboard, Activities, Meals, Goals,
-                      Progress, Strategy, Devices, Profile, Admin, şifre sıfırlama sayfaları
+                      Progress, Strategy, Devices, Profile, Coach, Admin, şifre sıfırlama sayfaları
   lib/                supabaseClient (Supabase bağlantısı)
   utils/              calculations (BMR, kalori, makro hesapları), exportCsv
   data/               foodDatabase (hazır yiyecek listesi)

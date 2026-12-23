@@ -84,6 +84,7 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     profile,
     isAdmin: profile?.role === 'admin',
+    isCoach: profile?.role === 'coach',
     loading,
     authError: authError || profileResult?.error,
     retryProfile: () => setProfileAttempt((attempt) => attempt + 1),
@@ -98,4 +99,4 @@ export function AuthProvider({ children }) {
 
 // The provider and its hook share the same context.
 // eslint-disable-next-line react-refresh/only-export-components
-export const useAuth = () => useContext(AuthContext)
+export const useAuth = () => useContext(AuthContext)
