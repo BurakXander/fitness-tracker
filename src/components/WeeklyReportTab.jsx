@@ -11,8 +11,10 @@ const daysAgoStr = (n) => {
   return d.toLocaleDateString('en-CA')
 }
 
+// Son 7 günün özet raporu. Yazdır butonu tarayıcının PDF kaydetme penceresini açar.
 export default function WeeklyReportTab({ profile, meals, activities, weights, loading }) {
   const adult = isConfirmedAdult(profile)
+  // useMemo: aynı veriyle hesap tekrar yapılmaz
   const targets = useMemo(() => calcMacroTargets(profile), [profile])
   const startStr = daysAgoStr(6)
   const todayStr = daysAgoStr(0)
@@ -33,6 +35,7 @@ export default function WeeklyReportTab({ profile, meals, activities, weights, l
     () => weights.filter((w) => String(w.logged_at).slice(0, 10) >= startStr),
     [weights, startStr]
   )
+  // Haftanın ilk ve son tartısı arasındaki fark, en az 2 kayıt gerekir
   const startW = weekWeights.length ? Number(weekWeights[0].weight_kg) : null
   const endW = weekWeights.length ? Number(weekWeights[weekWeights.length - 1].weight_kg) : null
   const weightDelta =
@@ -103,6 +106,7 @@ export default function WeeklyReportTab({ profile, meals, activities, weights, l
               <span><i className="dot" style={{ background: 'var(--c-carbs)' }} /> Karb.: <b>{nutrition.avgCarbs} g</b> (%{nutrition.macroSplit.carbsPct})</span>
             </div>
 
+            {/* Kalori hedefleri yalnızca yetişkin kullanıcılara gösterilir */}
             {adult && targets && (
               <div className="plan-summary report-adherence">
                 <div><span>Kayıt girilen gün</span><b>{nutrition.loggedDays} / 7 gün</b></div>

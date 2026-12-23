@@ -26,6 +26,7 @@ export default function Profile() {
     setTimeout(() => setMessage(null), 4000)
   }
 
+  // Boş bırakılan alanlar veritabanına null olarak yazılır
   const saveProfile = async (ev) => {
     ev.preventDefault()
     const e = {}
@@ -60,6 +61,7 @@ export default function Profile() {
     }
   }
 
+  // Şifreyi Supabase saklar, bizim tablolarımıza hiç yazılmaz
   const changePassword = async (ev) => {
     ev.preventDefault()
     const e = {}
@@ -86,6 +88,7 @@ export default function Profile() {
   const bmi = isConfirmedAdult(profile) && profile?.weight_kg && profile?.height_cm
     ? (profile.weight_kg / Math.pow(profile.height_cm / 100, 2)).toFixed(1)
     : null
+  // Ad soyadın baş harfleri. tr-TR: "i" harfi "İ" olur.
   const initials = (profile?.full_name || '?')
     .split(' ')
     .filter(Boolean)

@@ -7,6 +7,7 @@ import NutritionCard from '../components/NutritionCard'
 import InsightsGrid from '../components/InsightsGrid'
 import StreakCard from '../components/StreakCard'
 
+// en-CA biçimi YYYY-AA-GG verir, veritabanındaki tarihlerle doğrudan karşılaştırılır
 const fmt = (d) => d.toLocaleDateString('en-CA')
 const today = () => fmt(new Date())
 const weekAgo = () => {
@@ -15,6 +16,7 @@ const weekAgo = () => {
   return fmt(d)
 }
 
+// Vücut kitle indeksi: kilo / boy² (boy metre cinsinden)
 const bmiInfo = (w, h) => {
   if (!w || !h) return null
   const bmi = w / Math.pow(h / 100, 2)
@@ -32,6 +34,7 @@ const greeting = () => {
   return 'İyi akşamlar'
 }
 
+// Giriş sonrası açılan özet sayfası
 export default function Dashboard() {
   const { user, profile } = useAuth()
   const [data, setData] = useState({ acts: [], goals: [], advice: [] })
@@ -40,6 +43,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     const load = async () => {
+      // Üç sorgu aynı anda gönderilir, hepsi bitince sayfa çizilir
       const [a, g, v] = await Promise.all([
         supabase.from('activities').select('calories_burned, activity_date').eq('user_id', user.id).gte('activity_date', weekAgo()),
         supabase.from('goals').select('*').eq('user_id', user.id).eq('status', 'active'),
@@ -57,11 +61,13 @@ export default function Dashboard() {
     .filter((x) => x.activity_date === today())
     .reduce((s, x) => s + x.calories_burned, 0)
   const weekWorkouts = data.acts.length
+  // Süresi dolan hedef varsa uyarı kutusu çıkar
   const overdue = data.goals.filter((g) => g.deadline && g.deadline < today()).length
   const adult = isConfirmedAdult(profile)
   const bmi = adult ? bmiInfo(Number(profile?.weight_kg), Number(profile?.height_cm)) : null
   const macroTargets = calcMacroTargets(profile)
   const firstName = (profile?.full_name || '').split(' ')[0]
+  // VKİ ve kalori önerileri yalnızca yetişkinlere gösterilir
   const checkinDue = adult && profile?.program_started_at && isCheckinDue(profile)
 
   return (
@@ -72,6 +78,7 @@ export default function Dashboard() {
       </div>
       {error && <div className="alert alert-error">{error}</div>}
 
+      {/* Uyarı ve yönlendirme kutuları, yalnızca gerektiğinde görünür */}
       {(!profile?.height_cm || !profile?.weight_kg) && (
         <div className="alert alert-warning">
           ⚠️ Boy ve kilo bilgilerin eksik. <Link to="/profile">Profilini tamamla</Link>, hesaplar daha doğru olsun.

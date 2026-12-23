@@ -31,6 +31,7 @@ const fmtDate = (iso) => {
   return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+// Admin paneli: kullanıcı rolleri, aktivite kayıtları ve tavsiyeler
 export default function Admin() {
   const { user } = useAuth()
   const [tab, setTab] = useState(TABS[0])
@@ -76,6 +77,7 @@ export default function Admin() {
   }
 
   // ---- Kullanıcılar ----
+  // Kendi rolünü değiştirmek engellenir, yoksa sistemde admin kalmayabilir
   const changeRole = async (u, role) => {
     if (u.id === user.id) {
       showMessage('error', 'Kendi rolünü değiştiremezsin.')
@@ -96,6 +98,7 @@ export default function Admin() {
       return
     }
     if (!window.confirm(`${u.full_name || u.email} hesabı ve tüm verileri kalıcı olarak silinecek. Emin misin?`)) return
+    // Hesap silme veritabanı fonksiyonuyla yapılır, yetkiyi fonksiyon da kontrol eder
     const { error } = await supabase.rpc('admin_delete_user', { target: u.id })
     if (error) showMessage('error', 'Kullanıcı silinemedi: ' + error.message)
     else {

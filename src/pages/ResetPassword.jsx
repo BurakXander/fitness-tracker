@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
+// E-postadaki sıfırlama bağlantısıyla açılan sayfa
 export default function ResetPassword() {
   const { session, loading } = useAuth()
   const navigate = useNavigate()
@@ -16,6 +17,7 @@ export default function ResetPassword() {
 
   if (loading) return <div className="center-screen">Yükleniyor...</div>
 
+  // Geçerli bağlantı geçici oturum açar. Oturum yoksa bağlantı geçersizdir.
   if (!session) {
     return (
       <div className="auth-page">
@@ -33,6 +35,7 @@ export default function ResetPassword() {
   const handleSubmit = async (ev) => {
     ev.preventDefault()
     setServerError('')
+    // Kayıt sayfasıyla aynı şifre kuralları
     const e = {}
     if (pw.password.length < 8) e.password = 'Şifre en az 8 karakter olmalı.'
     else if (!/\d/.test(pw.password)) e.password = 'Şifre en az bir rakam içermeli.'
@@ -81,4 +84,4 @@ export default function ResetPassword() {
       </form>
     </div>
   )
-}
+}

@@ -3,6 +3,7 @@ import AuthBrand from '../components/AuthBrand'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 
+// Şifre sıfırlama bağlantısı ister
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -13,6 +14,7 @@ export default function ForgotPassword() {
     ev.preventDefault()
     setError('')
     setSuccess('')
+    // Basit e-posta kontrolü: bir@iki.uc
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError('Geçerli bir e-posta adresi girin.')
       return
@@ -24,6 +26,7 @@ export default function ForgotPassword() {
     })
     setSubmitting(false)
 
+    // Güvenlik: hesabın var olup olmadığı söylenmez
     if (err) setError('İstek gönderilemedi: ' + err.message)
     else setSuccess('Bu e-posta ile bir hesap varsa, şifre sıfırlama bağlantısı gönderildi. Gelen kutunu (ve spam klasörünü) kontrol et.')
   }
@@ -51,4 +54,4 @@ export default function ForgotPassword() {
       </form>
     </div>
   )
-}
+}

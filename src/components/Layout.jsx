@@ -23,6 +23,7 @@ const moreLinks = [
 
 const MORE_PATHS = [...moreLinks.map((l) => l.to), '/admin', '/coach']
 
+// Oturum açılan bütün sayfaların ortak menüsü. Koç ve admin bağlantıları role göre görünür.
 export default function Layout() {
   const { profile, isAdmin, isCoach, signOut } = useAuth()
   const [moreOpen, setMoreOpen] = useState(false)
@@ -47,6 +48,7 @@ export default function Layout() {
       </nav>
 
       <main className="content">
+        {/* Açık olan sayfa buraya yerleşir */}
         <Outlet />
       </main>
 

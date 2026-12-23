@@ -29,6 +29,7 @@ export default function Register() {
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
+  // Hatalı alanları { alan: mesaj } olarak döndürür, boşsa form geçerlidir
   const validate = () => {
     const e = {}
     if (form.fullName.trim().length < 3) e.fullName = 'Ad soyad en az 3 karakter olmalı.'
@@ -59,6 +60,7 @@ export default function Register() {
       )
       return
     }
+    // E-posta onayı açıksa Supabase hemen oturum açmaz, kullanıcıya haber verilir
     if (data.session) navigate('/dashboard')
     else setSuccess('Kayıt başarılı! E-postanı onayladıktan sonra giriş yapabilirsin.')
   }
@@ -128,4 +130,4 @@ export default function Register() {
       </form>
     </div>
   )
-}
+}

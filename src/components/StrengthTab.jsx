@@ -17,6 +17,7 @@ const PROGRESS_SERIES = [
 const shortDate = (s) =>
   new Date(s + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
 
+// İlerleme sayfasının Güç sekmesi: kas grubu dağılımı, 1RM gelişimi ve rekorlar
 export default function StrengthTab({ activities, loading, rangeLabel }) {
   const prs = useMemo(() => computePersonalRecords(activities), [activities])
   const groups = useMemo(() => computeMuscleGroupSets(activities), [activities])
@@ -24,6 +25,7 @@ export default function StrengthTab({ activities, loading, rangeLabel }) {
   const summary = useMemo(() => computeStrengthSummary(activities), [activities])
   const [selectedName, setSelectedName] = useState('')
 
+  // Aralık değişince seçili hareket listede kalmayabilir, o zaman ilk hareket gösterilir
   const activeName =
     prs.some((p) => p.name === selectedName) ? selectedName : (prs[0]?.name || '')
   const activePr = prs.find((p) => p.name === activeName) || null

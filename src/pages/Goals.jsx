@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { suggestGoalProgress } from '../utils/workoutAnalytics'
 
+// Hedef türleri, birimleri ve simgeleri
 const GOAL_TYPES = {
   'Kilo verme': { unit: 'kg', icon: '⚖️' },
   'Haftalık antrenman': { unit: 'antrenman', icon: '🏋️' },
@@ -24,6 +25,7 @@ const emptyForm = () => ({
   deadline: '',
 })
 
+// Hedef ekleme, düzenleme, silme ve ilerleme takibi
 export default function Goals() {
   const { user } = useAuth()
   const [items, setItems] = useState([])
@@ -42,6 +44,7 @@ export default function Goals() {
   const [progressValue, setProgressValue] = useState('')
 
   const load = useCallback(() => {
+    // Aktiviteler ve tartılar, ilerlemeyi otomatik önermek için gerekir
     return Promise.all([
       supabase.from('goals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('activities').select('activity_date, calories_burned, details').eq('user_id', user.id),
@@ -79,6 +82,7 @@ export default function Goals() {
     const c = Number(form.current_value)
     if (form.current_value === '' || c < 0) e.current_value = 'Mevcut değer 0 veya daha büyük olmalı.'
     if (!form.deadline) e.deadline = 'Bitiş tarihi seçin.'
+    // Süresi dolmuş hedef düzenlenirken eski tarihi aynen kalabilir
     else if (form.deadline < today() && form.deadline !== originalDeadline)
       e.deadline = 'Bitiş tarihi geçmişte olamaz.'
     return e
@@ -102,6 +106,7 @@ export default function Goals() {
       status: current >= target ? 'completed' : 'active',
     }
 
+    // Aynı form hem ekleme hem düzenleme için kullanılır
     const { error } = editingId
       ? await supabase.from('goals').update(payload).eq('id', editingId)
       : await supabase.from('goals').insert({ ...payload, user_id: user.id })
@@ -161,6 +166,7 @@ export default function Goals() {
     setProgressValue(String(g.current_value))
   }
 
+  // Elle girilen ilerleme. Hedef değere ulaşınca durum 'completed' olur.
   const saveProgress = async (g) => {
     const value = Number(progressValue)
     if (progressValue === '' || value < 0) {
@@ -181,6 +187,7 @@ export default function Goals() {
     load()
   }
 
+  // Kayıtlardan hesaplanan ilerlemeyi tek tıkla uygular
   const applySuggested = async (g, suggestedValue) => {
     const done = suggestedValue >= Number(g.target_value)
     const { error } = await supabase
@@ -256,6 +263,7 @@ export default function Goals() {
       ) : (
         <div className="goal-list">
           {visible.map((g) => {
+            // Yüzde 0-100 arasında tutulur, halka taşmaz
             const pct = Number(g.target_value) > 0
               ? Math.max(0, Math.min(100, Math.round((Number(g.current_value) / Number(g.target_value)) * 100)))
               : 0

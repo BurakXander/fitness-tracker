@@ -13,8 +13,10 @@ export default function Login() {
   const [serverError, setServerError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  // Zaten giriş yapılmışsa bu sayfa gösterilmez
   if (session) return <Navigate to="/dashboard" replace />
 
+  // Hatalı alanları { alan: mesaj } olarak döndürür, boşsa form geçerlidir
   const validate = () => {
     const e = {}
     if (!email.trim()) e.email = 'E-posta alanı boş bırakılamaz.'
@@ -24,6 +26,7 @@ export default function Login() {
   }
 
   const handleSubmit = async (ev) => {
+    // Tarayıcının sayfayı yenilemesini engelle
     ev.preventDefault()
     setServerError('')
     const e = validate()
@@ -35,6 +38,7 @@ export default function Login() {
     setSubmitting(false)
 
     if (error) {
+      // Supabase'in İngilizce hatasını anlaşılır Türkçeye çevir
       setServerError(
         error.message.includes('Invalid login')
           ? 'E-posta veya şifre hatalı. Lütfen tekrar deneyin.'
@@ -91,4 +95,4 @@ export default function Login() {
       </form>
     </div>
   )
-}
+}

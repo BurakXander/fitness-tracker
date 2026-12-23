@@ -1,9 +1,11 @@
 import { treadmillKcalPerMin } from './activityCalc.js'
 
 const EARTH_RADIUS_KM = 6371
+// GPS hataları için sınırlar: 35 m/s üstü hız ve 1,5 m altı yükseklik farkı sayılmaz
 const MAX_REALISTIC_SPEED_MS = 35
 const ELEVATION_NOISE_M = 1.5
 
+// MET: aktivitenin dinlenmeye göre kaç kat enerji harcattığı
 const SPORT_MET = {
   Yürüyüş: 3.8,
   Koşu: 9.8,
@@ -18,6 +20,7 @@ const SPORT_MET = {
 
 export const SUPPORTED_EXTENSIONS = ['.gpx', '.tcx', '.xml', '.csv']
 
+// İki GPS noktası arasındaki mesafe (Haversine formülü, dünyayı küre kabul eder)
 export function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = (deg) => (deg * Math.PI) / 180
   const dLat = toRad(lat2 - lat1)
@@ -28,6 +31,8 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+// Cihazların farklı yazdığı spor adlarını bizim türlerimize çevirir.
+// Ad tanınmazsa ortalama hıza bakarak tahmin eder.
 export function mapSportType(rawType, avgSpeedKmh = null) {
   const s = String(rawType || '').toLowerCase()
   if (/trail|hik|doğa|doga|trek|mount/.test(s)) return 'Doğa yürüyüşü'
@@ -46,6 +51,7 @@ export function mapSportType(rawType, avgSpeedKmh = null) {
   return 'Diğer'
 }
 
+// Farklı tarih biçimlerini YYYY-AA-GG yapar
 function toLocalDate(dateInput) {
   if (!dateInput) return new Date().toLocaleDateString('en-CA')
   const raw = String(dateInput).trim()
@@ -57,11 +63,13 @@ function toLocalDate(dateInput) {
   return new Date().toLocaleDateString('en-CA')
 }
 
+// Cihaz saati yanlışsa gelecek tarihli kayıt oluşmasın
 function clampToday(dateStr) {
   const today = new Date().toLocaleDateString('en-CA')
   return dateStr > today ? today : dateStr
 }
 
+// Dosyada kalori yoksa tahmin eder: koşu ve yürüyüşte hız/eğim, diğerlerinde MET
 function estimateCalories(type, durationMin, weightKg, speedKmh, inclinePct) {
   const w = Number(weightKg) || 70
   if (durationMin <= 0) return 0
@@ -74,6 +82,7 @@ function estimateCalories(type, durationMin, weightKg, speedKmh, inclinePct) {
   return Math.round(met * w * (durationMin / 60))
 }
 
+// Binlerce yükseklik noktasını çizim için en fazla 32 noktaya indirir
 function downsample(values, maxPoints = 32) {
   if (values.length <= maxPoints) return values.map((v) => Math.round(v * 10) / 10)
   const step = (values.length - 1) / (maxPoints - 1)
@@ -83,6 +92,7 @@ function downsample(values, maxPoints = 32) {
   })
 }
 
+// Dosyayı oluşturan cihazı bulur
 function detectSourceFromXml(text, fallback) {
   const creatorMatch = /creator="([^"]+)"/i.exec(text) || /<Name>([^<]+)<\/Name>/i.exec(text)
   const hay = (creatorMatch?.[1] || '').toLowerCase()
@@ -95,18 +105,21 @@ function detectSourceFromXml(text, fallback) {
   return fallback
 }
 
+// XML içinden <etiket>değer</etiket> okur. ns3:hr gibi önekli etiketleri de tanır.
 function extractTag(block, tagName) {
   const re = new RegExp(`<(?:[\\w-]+:)?${tagName}[^>]*>([\\s\\S]*?)<\\/(?:[\\w-]+:)?${tagName}>`, 'i')
   const m = re.exec(block)
   return m ? m[1].trim() : null
 }
 
+// Etiketin özelliğini okur: lat="41.0" gibi
 function extractAttr(tagOpen, attrName) {
   const re = new RegExp(`${attrName}\\s*=\\s*"([^"]*)"`, 'i')
   const m = re.exec(tagOpen)
   return m ? m[1] : null
 }
 
+// GPX: GPS noktalarından oluşan rota. Mesafe, süre ve tırmanış noktalardan hesaplanır.
 export function parseGPX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
   if (!/<gpx\b/i.test(xmlText)) {
     throw new Error('Geçerli bir GPX dosyası bulunamadı.')
@@ -157,12 +170,14 @@ export function parseGPX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
       const segKm = haversineKm(prev.lat, prev.lon, p.lat, p.lon)
       const dtSec = p.timeMs && prev.timeMs ? (p.timeMs - prev.timeMs) / 1000 : null
 
+      // Gerçekçi olmayan sıçrama: GPS hatası, bu parça atlanır
       if (dtSec !== null && dtSec > 0 && (segKm * 1000) / dtSec > MAX_REALISTIC_SPEED_MS) {
         continue
       }
       if (segKm * 1000 >= 0.5) {
         distanceKm += segKm
       }
+      // Küçük yükseklik oynamaları tırmanış sayılmaz
       if (p.ele !== null && lastAnchorEle !== null) {
         const delta = p.ele - lastAnchorEle
         if (delta >= ELEVATION_NOISE_M) {
@@ -183,6 +198,7 @@ export function parseGPX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
       const lastTimeMs = Math.max(...times)
       durationMin = Math.min(600, Math.max(1, Math.round((lastTimeMs - firstTimeMs) / 60000)))
     } else if (distanceKm > 0) {
+      // Zaman bilgisi yoksa saatte 8 km varsayılır
       durationMin = Math.min(600, Math.max(1, Math.round((distanceKm / 8) * 60)))
     } else {
       return
@@ -224,6 +240,7 @@ export function parseGPX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
   return results
 }
 
+// TCX (Garmin): süre, mesafe ve kalori dosyada hazır gelir, eksikse hesaplanır
 export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
   if (!/<TrainingCenterDatabase\b/i.test(xmlText) && !/<Activity\b[^>]*Sport=/i.test(xmlText)) {
     throw new Error('Geçerli bir TCX dosyası bulunamadı.')
@@ -242,6 +259,7 @@ export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
     const body = m[2]
     const idDate = extractTag(body, 'Id')
 
+    // Bir antrenman birden çok tura (Lap) bölünebilir, turlar toplanır
     const sumMatches = (tag) =>
       [...body.matchAll(new RegExp(`<${tag}>([\\d.]+)<\\/${tag}>`, 'gi'))].reduce((s, x) => s + Number(x[1] || 0), 0)
 
@@ -334,6 +352,7 @@ export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
   return results
 }
 
+// Apple Health: her <Workout> etiketi bir antrenmandır. Birimler dakika, km ve kcal'e çevrilir.
 export function parseAppleHealthXML(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
   const workouts = [...xmlText.matchAll(/<Workout\b([^>]*?)(?:\/>|>[\s\S]*?<\/Workout>)/gi)]
   if (workouts.length === 0) {
@@ -399,6 +418,7 @@ export function parseAppleHealthXML(xmlText, { weightKg = 70, sourceOverride = '
   return results
 }
 
+// Tırnak içindeki ayraçları bölmeden CSV satırını hücrelere ayırır
 function splitCsvLine(line, sep) {
   const cells = []
   let cur = ''
@@ -423,12 +443,14 @@ function splitCsvLine(line, sep) {
   return cells
 }
 
+// "5,2 km" => 5.2
 function parseNumber(val) {
   if (val == null) return NaN
   const cleaned = String(val).replace(/[^\d.,-]/g, '').replace(',', '.')
   return cleaned === '' ? NaN : Number(cleaned)
 }
 
+// CSV: sütun sırası sabit değildir, başlıklar Türkçe veya İngilizce adlarından tanınır
 export function parseActivityCSV(csvText, { weightKg = 70, sourceOverride = '' } = {}) {
   const clean = csvText.replace(/^\uFEFF/, '').trim()
   const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0)
@@ -497,6 +519,7 @@ export function parseActivityCSV(csvText, { weightKg = 70, sourceOverride = '' }
   return results
 }
 
+// Dosya türünü uzantıdan veya içerikten anlar ve doğru okuyucuya gönderir
 export function parseWearableFile(filename, content, options = {}) {
   const text = String(content || '').trim()
   if (!text) throw new Error('Seçilen dosya boş.')
@@ -519,6 +542,7 @@ export function parseWearableFile(filename, content, options = {}) {
   throw new Error('Desteklenmeyen dosya türü. GPX, TCX, Apple Health XML veya CSV dosyası seçin.')
 }
 
+// Tarih, tür, süre ve yaklaşık kaloriden oluşan kimlik. İkisi aynıysa kayıt aynı sayılır.
 export function activityFingerprint(item) {
   const date = item.activity_date || ''
   const type = item.type || ''
@@ -527,6 +551,7 @@ export function activityFingerprint(item) {
   return `${date}|${type}|${dur}|${Math.round(kcal / 10)}`
 }
 
+// Veritabanında veya aynı yüklemede tekrar eden kayıtları işaretler
 export function markDuplicates(parsedItems, existingActivities = []) {
   const existingSet = new Set(existingActivities.map(activityFingerprint))
   const seenInBatch = new Set()
@@ -542,6 +567,7 @@ export function markDuplicates(parsedItems, existingActivities = []) {
   })
 }
 
+// Okunan antrenmanı `activities` tablosunun sütunlarına çevirir
 export function toActivityRow(item, userId) {
   const details = {
     import_format: item.format,

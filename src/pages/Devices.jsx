@@ -34,6 +34,7 @@ const timeAgo = (iso) => {
   return new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+// Cihaz bağlama, örnek senkronizasyon ve antrenman dosyası yükleme
 export default function Devices() {
   const { user, profile } = useAuth()
   const [tab, setTab] = useState('import')
@@ -68,6 +69,7 @@ export default function Devices() {
     setTimeout(() => setMessage(null), 4500)
   }
 
+  // Cihaz sayısı sınırı ve aynı türün iki kez eklenmesi kontrolü
   const validate = () => {
     const e = {}
     if (!form.device_type) e.device_type = 'Lütfen bir cihaz türü seçin.'

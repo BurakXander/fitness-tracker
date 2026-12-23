@@ -49,6 +49,7 @@ const defaultsFor = (type) => ({
   intensity: INTENSITIES[type]?.[0]?.key || '',
 })
 
+// Aktivite ekleme, düzenleme, silme, filtreleme ve CSV indirme
 export default function Activities() {
   const { user, profile } = useAuth()
   const [items, setItems] = useState([])
@@ -272,6 +273,7 @@ export default function Activities() {
     return [...map.entries()]
   }, [visible])
 
+  // Ekrandaki (filtrelenmiş) kayıtları indirir
   const exportCsv = () => {
     if (visible.length === 0) {
       showMessage('error', 'Dışa aktarılacak kayıt yok.')

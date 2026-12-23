@@ -7,6 +7,7 @@ import { calcCheckin, isCheckinDue } from '../utils/calculations'
 const fmtKg = (v) => `${v > 0 ? '+' : ''}${v} kg/hafta`
 const fmtKcal = (v) => `${v > 0 ? '+' : ''}${v} kcal`
 
+// Haftalık check-in: gerçek kilo değişimine göre kalori hedefini düzeltir
 export default function CheckinCard() {
   const { user, profile, refreshProfile } = useAuth()
   const [logs, setLogs] = useState(null)
@@ -40,6 +41,7 @@ export default function CheckinCard() {
     return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })
   }
 
+  // Önerilen düzeltmeyi profile kaydeder
   const apply = async () => {
     setSaving(true)
     setError(null)

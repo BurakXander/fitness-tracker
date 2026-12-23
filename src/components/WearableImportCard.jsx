@@ -9,6 +9,7 @@ import {
   toActivityRow,
 } from '../utils/wearableParser'
 
+// Boş değer: kaynağı dosyanın içinden otomatik bul
 const SOURCE_OPTIONS = ['', 'Apple Watch', 'Garmin', 'Strava', 'Fitbit', 'Samsung Galaxy Watch']
 
 const SAMPLES = [
@@ -16,6 +17,7 @@ const SAMPLES = [
   { label: 'Örnek TCX (Garmin Bisiklet)', path: '/samples/garmin-bisiklet.tcx', name: 'garmin-bisiklet.tcx' },
 ]
 
+// Rotanın yükseklik çizgisi. Değerler 100 × 34 birimlik SVG alanına oranlanır.
 function ElevationProfile({ points }) {
   if (!points || points.length < 2) return null
   const min = Math.min(...points)
@@ -41,6 +43,7 @@ function ElevationProfile({ points }) {
   )
 }
 
+// Saat veya spor uygulamasından alınan dosyayı okur, önizler ve aktivitelere ekler
 export default function WearableImportCard({ devices = [], onImported, showMessage }) {
   const { user, profile } = useAuth()
   const fileRef = useRef(null)
@@ -52,6 +55,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
   const [parseError, setParseError] = useState('')
   const [importing, setImporting] = useState(false)
 
+  // Aynı antrenman ikinci kez eklenmesin diye mevcut kayıtlar alınır
   const loadExisting = useCallback(() => {
     return supabase
       .from('activities')
@@ -66,9 +70,11 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
     loadExisting()
   }, [loadExisting])
 
+  // Dosyaları okur. Biri bozuksa diğerleri yine işlenir.
   const processEntries = useCallback(
     (entries) => {
       setParseError('')
+      // Dosyada kalori yoksa tahmin için kilo gerekir
       const weightKg = Number(profile?.weight_kg) || 70
       const parsed = []
       const errors = []
@@ -92,6 +98,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
 
       const marked = markDuplicates(parsed, existing)
       setItems(marked)
+      // Zaten kayıtlı olanların seçimi baştan kaldırılır
       setSelectedKeys(new Set(marked.filter((x) => !x.isDuplicate).map((x) => x._key)))
     },
     [existing, profile?.weight_kg, sourceOverride]
@@ -100,6 +107,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
   const handleFiles = async (fileList) => {
     const files = Array.from(fileList || [])
     if (files.length === 0) return
+    // Çok büyük dosyalar tarayıcıyı dondurabilir
     const MAX_BYTES = 25 * 1024 * 1024
     const oversized = files.find((f) => f.size > MAX_BYTES)
     if (oversized) {
@@ -126,6 +134,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
     }
   }
 
+  // State doğrudan değiştirilmez, Set'in kopyası oluşturulur
   const toggleItem = (key) => {
     setSelectedKeys((prev) => {
       const next = new Set(prev)
@@ -142,6 +151,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  // Seçilen antrenmanları tek istekte veritabanına ekler
   const handleImport = async () => {
     const chosen = items.filter((i) => selectedKeys.has(i._key))
     if (chosen.length === 0) return
@@ -155,6 +165,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
       return
     }
 
+    // Aynı türde bağlı cihaz varsa son senkron zamanı güncellenir
     const sources = new Set(chosen.map((c) => c.source))
     const matchedDevices = devices.filter((d) => sources.has(d.device_type))
     await Promise.all(

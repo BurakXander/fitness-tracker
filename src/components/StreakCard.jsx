@@ -12,13 +12,16 @@ const daysAgo = (n) => {
 const niceDate = (s) =>
   new Date(s + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
 
+// Ana sayfadaki alışkanlık serisi: son 28 günün kayıt haritası
 export default function StreakCard() {
   const { user } = useAuth()
   const [meals, setMeals] = useState(null)
   const [activities, setActivities] = useState(null)
 
   useEffect(() => {
+    // 27 gün önce + bugün = 28 gün
     const since = daysAgo(27)
+    // İki sorgu birbirini beklemeden aynı anda gider
     Promise.all([
       supabase.from('meals').select('meal_date').eq('user_id', user.id).gte('meal_date', since),
       supabase.from('activities').select('activity_date').eq('user_id', user.id).gte('activity_date', since),
@@ -35,6 +38,7 @@ export default function StreakCard() {
     return computeStreakAndHeatmap(meals, activities, 28)
   }, [meals, activities])
 
+  // Veri gelene kadar (veya hata olursa) kart gösterilmez
   if (!stats) return null
 
   return (
@@ -45,6 +49,7 @@ export default function StreakCard() {
       </div>
       <div className="card streak-card">
         <div className="heatmap-grid" role="img" aria-label={`Son 28 günde ${stats.activeDays} aktif gün`}>
+          {/* Renk koyuluğu o günkü kayıt seviyesini gösterir (lv-0 ... lv-3) */}
           {stats.cells.map((c) => (
             <div
               key={c.date}

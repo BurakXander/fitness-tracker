@@ -74,20 +74,34 @@ Other commands: `npm run build` (production build), `npm run preview` (preview t
 src/
   main.jsx            App entry (ErrorBoundary, Router, AuthProvider)
   App.jsx             Page routes
-  components/         Layout, ProtectedRoute, ErrorBoundary, AddFoodSheet
+  components/
+    Layout, ProtectedRoute, ErrorBoundary, AuthBrand, PasswordInput   Shared shell and sign-in screen parts
+    NutritionCard, InsightsGrid, StreakCard, CheckinCard              Dashboard and strategy cards
+    AddFoodSheet, LiveWorkoutSheet                                    Add-food and live workout panels
+    StrengthTab, WeeklyReportTab                                      Tabs of the Progress page
+    WearableImportCard                                                Watch file import (GPX/TCX/XML/CSV)
+    AdviceForm, ClientCard                                            Coach and admin panel parts
+    charts/                                                           ChartFrame, LineChart, BarChart, useElementSize
   context/            AuthContext (session, profile, role)
   pages/              Login, Register, Dashboard, Activities, Meals, Goals,
                       Progress, Strategy, Devices, Profile, Coach, Admin, password reset pages
   lib/                supabaseClient (Supabase connection)
-  utils/              calculations (BMR, calorie, macro calculations), exportCsv
+  utils/              Plain JavaScript logic (tests in *.test.js files)
+    calculations        BMR, calorie, macro and check-in calculations
+    activityCalc        Calories burned in activities
+    workoutAnalytics    Records, muscle groups, goal progress
+    streakAnalytics     Habit streak
+    wearableParser      Watch file parsing
+    chartMath           Chart scales and SVG paths
+    exportCsv           CSV download
   data/               foodDatabase (built-in food list)
 ```
 
 ## How it works
 
 1. `AuthProvider` listens to the session and loads the signed-in user's profile (including role) from the `profiles` table.
-2. `ProtectedRoute` redirects users without a session to the login page, and non-admins away from the admin page to the dashboard.
-3. Pages read and write data with the `supabase` client. User pages request their own records; the admin panel requests records across users and requires appropriate database permissions.
+2. `ProtectedRoute` redirects users without a session to the login page, and users without the right role away from the coach and admin pages to the dashboard.
+3. Pages read and write data with the `supabase` client. User pages request their own records; the coach and admin panels request records across users and require appropriate database permissions.
 4. Forms are validated before saving; errors and successes are shown with alert boxes, and deletions are confirmed with a confirmation dialog.
 
 ## Health estimates

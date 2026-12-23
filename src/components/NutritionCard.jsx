@@ -29,6 +29,7 @@ const ROWS = [
 const R = 80
 const ARC = 2 * Math.PI * R * 0.75
 
+// Yayın uzunluğu strokeDasharray ile ayarlanır. Hedef %10 aşılırsa kırmızı olur.
 function Gauge({ value, target }) {
   const pct = target ? Math.min(1, value / target) : 0
   const over = value > target * 1.1
@@ -48,6 +49,7 @@ function Gauge({ value, target }) {
   )
 }
 
+// Ana sayfadaki beslenme kartı: günlük ve haftalık kalori/makro durumu
 export default function NutritionCard({ targets }) {
   const { user } = useAuth()
   const week = useMemo(() => thisWeek(), [])

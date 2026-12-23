@@ -74,20 +74,34 @@ Diğer komutlar: `npm run build` (üretim derlemesi), `npm run preview` (derleme
 src/
   main.jsx            Uygulama girişi (ErrorBoundary, Router, AuthProvider)
   App.jsx             Sayfa rotaları
-  components/         Layout, ProtectedRoute, ErrorBoundary, AddFoodSheet
+  components/
+    Layout, ProtectedRoute, ErrorBoundary, AuthBrand, PasswordInput   Ortak iskelet ve giriş ekranı parçaları
+    NutritionCard, InsightsGrid, StreakCard, CheckinCard              Ana sayfa ve strateji kartları
+    AddFoodSheet, LiveWorkoutSheet                                    Yemek ekleme ve canlı antrenman panelleri
+    StrengthTab, WeeklyReportTab                                      İlerleme sayfasının sekmeleri
+    WearableImportCard                                                Saat dosyası (GPX/TCX/XML/CSV) yükleme
+    AdviceForm, ClientCard                                            Koç ve admin paneli parçaları
+    charts/                                                           ChartFrame, LineChart, BarChart, useElementSize
   context/            AuthContext (oturum, profil, rol bilgisi)
   pages/              Login, Register, Dashboard, Activities, Meals, Goals,
                       Progress, Strategy, Devices, Profile, Coach, Admin, şifre sıfırlama sayfaları
   lib/                supabaseClient (Supabase bağlantısı)
-  utils/              calculations (BMR, kalori, makro hesapları), exportCsv
+  utils/              Saf JavaScript hesapları (testleri *.test.js dosyalarında)
+    calculations        BMR, kalori, makro ve check-in hesapları
+    activityCalc        Aktivitelerde yakılan kalori
+    workoutAnalytics    Rekorlar, kas grupları, hedef ilerlemesi
+    streakAnalytics     Alışkanlık serisi
+    wearableParser      Saat dosyalarını okuma
+    chartMath           Grafik ölçekleri ve SVG yolları
+    exportCsv           CSV indirme
   data/               foodDatabase (hazır yiyecek listesi)
 ```
 
 ## Nasıl çalışır?
 
 1. `AuthProvider` oturumu dinler ve giriş yapan kullanıcının profilini (rol dahil) `profiles` tablosundan alır.
-2. `ProtectedRoute` oturumu olmayanları giriş sayfasına, admin olmayanları admin sayfasından ana sayfaya yönlendirir.
-3. Sayfalar verileri `supabase` istemcisiyle okur ve yazar. Kullanıcı sayfaları kendi kayıtlarını ister; admin paneli ise uygun veritabanı yetkileriyle diğer kullanıcıların kayıtlarını da ister.
+2. `ProtectedRoute` oturumu olmayanları giriş sayfasına, rolü uygun olmayanları koç ve admin sayfalarından ana sayfaya yönlendirir.
+3. Sayfalar verileri `supabase` istemcisiyle okur ve yazar. Kullanıcı sayfaları kendi kayıtlarını ister; koç ve admin panelleri ise uygun veritabanı yetkileriyle diğer kullanıcıların kayıtlarını da ister.
 4. Formlar kaydetmeden önce doğrulanır; hata ve başarı durumları uyarı kutularıyla, silme işlemleri onay penceresiyle bildirilir.
 
 ## Sağlık hesapları

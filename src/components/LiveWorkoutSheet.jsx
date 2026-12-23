@@ -9,12 +9,14 @@ import {
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
+// 125 saniye => "02:05"
 const formatClock = (totalSec) => {
   const m = Math.floor(totalSec / 60)
   const s = totalSec % 60
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+// Dinlenme bitince kısa bir ses. Dosya kullanmadan Web Audio ile üretilir.
 const playBeep = () => {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext
@@ -34,6 +36,7 @@ const playBeep = () => {
   }
 }
 
+// Şablondaki "4 set" bilgisini tek tek işaretlenebilen set satırlarına açar
 const buildBlocks = (list) =>
   list.map((ex, idx) => {
     const count = Math.max(1, Number(ex.sets) || 3)
@@ -48,6 +51,7 @@ const buildBlocks = (list) =>
     }
   })
 
+// Canlı antrenman: set işaretleme, dinlenme sayacı ve süre takibi
 export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClose, onSaved, showMessage }) {
   const [phase, setPhase] = useState('setup')
   const [restDuration, setRestDuration] = useState(90)
@@ -57,11 +61,13 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
+  // Ref değişince ekran yeniden çizilmez; sesin bir kez çalmasını sağlar
   const restBeepedRef = useRef(true)
 
   const hasAnyDone = blocks.some((b) => b.sets.some((s) => s.done))
   const guardClose = phase === 'active' || hasAnyDone
 
+  // İşaretli set varken yanlışlıkla kapatmaya karşı onay ister
   const requestClose = useCallback(() => {
     if (guardClose) {
       const ok = window.confirm(
@@ -82,6 +88,8 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
 
   useEffect(() => {
     if (phase !== 'active') return undefined
+    // Saat yarım saniyede bir gerçek zamana eşitlenir.
+    // Sekmeye geri dönünce de hemen eşitlenir, çünkü tarayıcı arka planda sayacı yavaşlatır.
     const syncClock = () => {
       const t = Date.now()
       setNowMs(t)
@@ -94,6 +102,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     const timer = setInterval(syncClock, 500)
     document.addEventListener('visibilitychange', syncClock)
     window.addEventListener('focus', syncClock)
+    // Sayaç ve dinleyiciler temizlenmezse arka planda çalışmaya devam eder
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', syncClock)
@@ -111,6 +120,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     setPhase('active')
   }
 
+  // Yalnızca işaretlenen setler sayılır. Kalori = MET × kilo × saat
   const metrics = useMemo(() => {
     const w = Number(weightKg) || 70
     let completedSets = 0
@@ -143,6 +153,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     setRestDuration(Number(rest) || 90)
   }
 
+  // İç içe state: yalnızca değişen set kopyalanır, diğerleri aynı kalır
   const updateSet = (bi, si, key, val) => {
     if ((key === 'kg' || key === 'reps') && val !== '' && Number(val) < 0) return
     setBlocks((prev) =>
@@ -154,6 +165,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     )
   }
 
+  // Set tamamlanınca dinlenme sayacı başlar
   const toggleSet = (bi, si) => {
     const target = blocks[bi]?.sets[si]
     if (!target) return
@@ -167,6 +179,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     }
   }
 
+  // Dinlenmeyi uzatır veya kısaltır
   const shiftRest = (deltaSec) => {
     const t = Date.now()
     setNowMs(t)
@@ -186,6 +199,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     setRestEndsAt(null)
   }
 
+  // Yeni set, son setin tekrar ve ağırlığıyla gelir
   const addSet = (bi) => {
     setBlocks((prev) =>
       prev.map((b, i) => {
@@ -221,6 +235,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     setBlocks((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== bi) : prev))
   }
 
+  // İşaretli setleri özetleyip aktivite olarak kaydeder
   const finishWorkout = async () => {
     if (metrics.completedSets === 0) {
       showMessage('error', 'Kaydetmek için en az 1 seti tamamlandı olarak işaretle.')

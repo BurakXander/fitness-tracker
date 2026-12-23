@@ -14,12 +14,14 @@ const addDays = (s, n) => {
   d.setDate(d.getDate() + n)
   return fmt(d)
 }
+// Tarihin içinde olduğu haftanın 7 günü, pazartesiden başlar
 const weekOf = (s) => {
   const start = addDays(s, -((toDate(s).getDay() + 6) % 7))
   return Array.from({ length: 7 }, (_, i) => addDays(start, i))
 }
 
 const DAY_NAMES = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct']
+// Saati olmayan eski kayıtlar öğün türüne göre zaman çizelgesine yerleşir
 const DEFAULT_HOUR = { 'Kahvaltı': 8, 'Öğle Yemeği': 13, 'Akşam Yemeği': 19, 'Atıştırmalık': 16 }
 const clampHour = (h) => Math.min(23, Math.max(6, h))
 const hourOf = (m) => clampHour(m.meal_time ?? DEFAULT_HOUR[m.meal_type] ?? 12)
@@ -27,6 +29,7 @@ const HOURS = Array.from({ length: 18 }, (_, i) => i + 6)
 const pad = (h) => String(h).padStart(2, '0') + ':00'
 const sum = (arr, key) => arr.reduce((s, x) => s + Number(x[key] || 0), 0)
 
+// Beslenme günlüğü: hafta şeridi ve saat saat yemek kayıtları
 export default function Meals() {
   const { user, profile } = useAuth()
   const [selectedDate, setSelectedDate] = useState(today())
@@ -47,6 +50,7 @@ export default function Meals() {
     setTimeout(() => setMessage(null), 4000)
   }, [])
 
+  // Seçili haftanın öğünleri
   const loadMeals = useCallback(() => {
     return supabase
       .from('meals')
@@ -61,6 +65,7 @@ export default function Meals() {
       })
   }, [user.id, weekStart, weekEnd, showMessage])
 
+  // Kullanıcının kendi eklediği yiyecekler
   const loadLibrary = useCallback(() => {
     return supabase
       .from('foods')
@@ -73,6 +78,7 @@ export default function Meals() {
       })
   }, [user.id, showMessage])
 
+  // Son yenen 10 farklı yiyecek
   const loadRecent = useCallback(() => {
     return supabase
       .from('meals')
@@ -85,6 +91,7 @@ export default function Meals() {
           showMessage('error', 'Son yiyecekler yüklenemedi: ' + error.message)
           return
         }
+        // Aynı yiyecek listede bir kez görünsün
         const seen = new Set()
         const list = []
         data.forEach((m) => {
@@ -355,4 +362,4 @@ export default function Meals() {
       )}
     </div>
   )
-}
+}

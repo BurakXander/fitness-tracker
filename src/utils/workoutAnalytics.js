@@ -1,7 +1,9 @@
 import { EXERCISES } from './activityCalc.js'
 
+// Hareket adından kas grubuna hızlı erişim: { 'Squat': 'Bacak', ... }
 const EXERCISE_GROUPS = Object.fromEntries(EXERCISES.map((e) => [e.name, e.group]))
 
+// Canlı antrenmandaki hazır programlar
 export const WORKOUT_TEMPLATES = [
   {
     key: 'push',
@@ -53,6 +55,8 @@ export const WORKOUT_TEMPLATES = [
   },
 ]
 
+// Tek tekrarda kaldırılabilecek tahmini en yüksek ağırlık (1RM).
+// Epley formülü: ağırlık × (1 + tekrar / 30)
 export function estimateOneRM(kg, reps) {
   const w = Number(kg)
   const r = Number(reps)
@@ -61,8 +65,10 @@ export function estimateOneRM(kg, reps) {
   return Math.round(w * (1 + r / 30) * 10) / 10
 }
 
+// Her hareket için kişisel rekorları ve gelişim geçmişini çıkarır
 export function computePersonalRecords(activities = []) {
   const byExercise = new Map()
+  // Eskiden yeniye sıralanır, böylece history grafikte doğru yönde ilerler
   const sorted = [...activities].sort((a, b) =>
     String(a.activity_date || '').localeCompare(String(b.activity_date || ''))
   )
@@ -125,6 +131,7 @@ export function computePersonalRecords(activities = []) {
   )
 }
 
+// Kas grubu başına toplam set ve hacim (set × tekrar × kg)
 export function computeMuscleGroupSets(activities = []) {
   const groups = new Map()
   activities.forEach((act) => {
@@ -146,6 +153,7 @@ export function computeMuscleGroupSets(activities = []) {
   return [...groups.values()].sort((a, b) => b.sets - a.sets)
 }
 
+// Güç sekmesinin üstündeki toplamlar
 export function computeStrengthSummary(activities = []) {
   let sessions = 0
   let totalVolume = 0
@@ -169,11 +177,13 @@ export function computeStrengthSummary(activities = []) {
   }
 }
 
+// Son `days` günün beslenme ortalamaları ve hedefe uyumu
 export function computeNutritionAdherence(meals = [], targets = null, days = 7, now = new Date()) {
   const cutoffDate = new Date(now)
   cutoffDate.setDate(cutoffDate.getDate() - (days - 1))
   const cutoff = cutoffDate.toLocaleDateString('en-CA')
 
+  // Öğünleri güne göre topla
   const byDay = new Map()
   meals.forEach((m) => {
     if (!m.meal_date || m.meal_date < cutoff) return
@@ -201,12 +211,14 @@ export function computeNutritionAdherence(meals = [], targets = null, days = 7, 
     }
   }
 
+  // Ortalama 7'ye değil, kayıt girilen gün sayısına bölünür
   const sum = (key) => dayList.reduce((s, d) => s + d[key], 0)
   const avgCalories = Math.round(sum('calories') / loggedDays)
   const avgProtein = Math.round(sum('protein') / loggedDays)
   const avgFat = Math.round(sum('fat') / loggedDays)
   const avgCarbs = Math.round(sum('carbs') / loggedDays)
 
+  // 1 g protein ve karbonhidrat 4 kcal, 1 g yağ 9 kcal
   const macroKcal = avgProtein * 4 + avgFat * 9 + avgCarbs * 4
   const macroSplit =
     macroKcal > 0
@@ -224,6 +236,7 @@ export function computeNutritionAdherence(meals = [], targets = null, days = 7, 
   if (targets?.calories > 0) {
     dayList.forEach((d) => {
       const ratio = d.calories / targets.calories
+      // Kaloride ±%12 sapma ve proteinin %90'ı hedefe uymuş sayılır
       if (ratio >= 0.88 && ratio <= 1.12) calorieHitDays += 1
       if (targets.protein > 0 && d.protein >= targets.protein * 0.9) proteinHitDays += 1
     })
@@ -243,12 +256,14 @@ export function computeNutritionAdherence(meals = [], targets = null, days = 7, 
   }
 }
 
+// Hedefin ilerlemesini kayıtlardan hesaplar. Hesaplanamıyorsa null döner.
 export function suggestGoalProgress(goal, { activities = [], weightLogs = [], now = new Date() } = {}) {
   if (!goal || goal.status !== 'active') return null
   const createdDate = goal.created_at ? String(goal.created_at).slice(0, 10) : null
 
   if (goal.goal_type === 'Haftalık antrenman') {
     const d = new Date(now)
+    // Haftanın pazartesisine dön (getDay pazarı 0 sayar)
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
     const weekStart = d.toLocaleDateString('en-CA')
     const count = activities.filter((a) => a.activity_date >= weekStart).length
@@ -277,6 +292,7 @@ export function suggestGoalProgress(goal, { activities = [], weightLogs = [], no
     const afterStart = createdDate
       ? sorted.filter((w) => String(w.logged_at).slice(0, 10) >= createdDate)
       : sorted
+    // Başlangıç kilosu: hedef oluşturulduktan sonraki ilk tartı
     const base = afterStart.length >= 2 ? afterStart[0] : sorted[0]
     const latest = sorted[sorted.length - 1]
     const lost = Math.max(0, Math.round((Number(base.weight_kg) - Number(latest.weight_kg)) * 10) / 10)
@@ -286,11 +302,14 @@ export function suggestGoalProgress(goal, { activities = [], weightLogs = [], no
   return null
 }
 
+// Süre sayaçla değil saat farkıyla bulunur.
+// Telefon ekranı kapanıp sayaç dursa bile sonuç doğru kalır.
 export function calcElapsedSeconds(startedAt, nowMs = Date.now()) {
   if (!startedAt || nowMs <= startedAt) return 0
   return Math.floor((nowMs - startedAt) / 1000)
 }
 
+// Dinlenmenin bitmesine kalan saniye
 export function calcRestRemaining(restEndsAt, nowMs = Date.now()) {
   if (!restEndsAt || nowMs >= restEndsAt) return 0
   return Math.ceil((restEndsAt - nowMs) / 1000)
