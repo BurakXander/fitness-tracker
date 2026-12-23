@@ -70,6 +70,37 @@ test('computeMuscleGroupSets and computeStrengthSummary aggregate sets and volum
   assert.equal(summary.totalVolume, 4 * 8 * 80 + 3 * 12 * 40 + 3 * 10 * 60)
 })
 
+test('strength analytics preserve different completed sets within one session', () => {
+  const acts = [{
+    activity_date: '2026-12-10',
+    details: { exercises: [
+      { name: 'Squat', sets: 1, reps: 10, kg: 20 },
+      { name: 'Squat', sets: 1, reps: 1, kg: 100 },
+      { name: 'Squat', sets: 1, reps: 8, kg: 80 },
+    ] },
+  }]
+  const pr = computePersonalRecords(acts)[0]
+  assert.equal(pr.sessions, 1)
+  assert.equal(pr.totalSets, 3)
+  assert.equal(pr.bestWeight, 100)
+  assert.equal(pr.bestWeightReps, 1)
+  assert.equal(pr.bestOneRM, 101.3)
+  assert.equal(pr.bestVolume, 940)
+  assert.equal(pr.history.length, 1)
+  assert.equal(computeStrengthSummary(acts).totalVolume, 940)
+  assert.equal(computeMuscleGroupSets(acts)[0].volume, 940)
+})
+
+test('strength volume rounds after adding fractional-weight sets', () => {
+  const acts = [{ activity_date: '2026-12-10', details: { exercises: [
+    { name: 'Squat', sets: 1, reps: 1, kg: 2.5 },
+    { name: 'Squat', sets: 1, reps: 1, kg: 2.5 },
+  ] } }]
+  assert.equal(computePersonalRecords(acts)[0].bestVolume, 5)
+  assert.equal(computeMuscleGroupSets(acts)[0].volume, 5)
+  assert.equal(computeStrengthSummary(acts).totalVolume, 5)
+})
+
 test('computeNutritionAdherence calculates hit days and macro percentages', () => {
   const now = new Date('2026-12-21T12:00:00Z')
   const meals = [
@@ -119,6 +150,21 @@ test('suggestGoalProgress computes values from activities and weight logs', () =
 
   const custom = suggestGoalProgress({ goal_type: 'Özel', status: 'active' }, { activities, weightLogs, now })
   assert.equal(custom, null)
+})
+
+test('weight goal suggestions require two measurements since the goal began', () => {
+  const goal = { goal_type: 'Kilo verme', status: 'active', created_at: '2026-12-10T10:00:00Z' }
+  const before = [
+    { logged_at: '2026-12-01', weight_kg: 90 },
+    { logged_at: '2026-12-05', weight_kg: 85 },
+  ]
+  assert.equal(suggestGoalProgress(goal, { weightLogs: before }), null)
+  assert.equal(suggestGoalProgress(goal, { weightLogs: [...before, { logged_at: '2026-12-12', weight_kg: 84 }] }), null)
+  const result = suggestGoalProgress(goal, { weightLogs: [...before,
+    { logged_at: '2026-12-12', weight_kg: 84 },
+    { logged_at: '2026-12-19', weight_kg: 83 },
+  ] })
+  assert.equal(result.value, 1)
 })
 
 test('wall-clock timer helpers compute exact elapsed and remaining seconds across background sleep', () => {

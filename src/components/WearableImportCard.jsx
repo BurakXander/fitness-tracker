@@ -17,6 +17,25 @@ const SAMPLES = [
   { label: 'Örnek TCX (Garmin Bisiklet)', path: '/samples/garmin-bisiklet.tcx', name: 'garmin-bisiklet.tcx' },
 ]
 
+async function fetchExisting(userId) {
+  const records = []
+  const pageSize = 500
+  for (let offset = 0; ;) {
+    const { data, error, count } = await supabase
+      .from('activities')
+      .select('activity_date, type, duration_min, calories_burned', { count: 'exact' })
+      .eq('user_id', userId)
+      .order('id')
+      .range(offset, offset + pageSize - 1)
+    if (error) return { error }
+    if (count === null) return { error: { message: 'Aktivite sayısı alınamadı.' } }
+    records.push(...data)
+    if (records.length >= count) return { records }
+    if (data.length === 0) return { error: { message: 'Tüm aktiviteler yüklenemedi.' } }
+    offset += data.length
+  }
+}
+
 // Rotanın yükseklik çizgisi. Değerler 100 × 34 birimlik SVG alanına oranlanır.
 function ElevationProfile({ points }) {
   if (!points || points.length < 2) return null
@@ -49,7 +68,8 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
   const fileRef = useRef(null)
   const [sourceOverride, setSourceOverride] = useState('')
   const [dragging, setDragging] = useState(false)
-  const [existing, setExisting] = useState([])
+  const [existing, setExisting] = useState(null)
+  const [existingError, setExistingError] = useState('')
   const [items, setItems] = useState([])
   const [selectedKeys, setSelectedKeys] = useState(new Set())
   const [parseError, setParseError] = useState('')
@@ -57,13 +77,16 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
 
   // Aynı antrenman ikinci kez eklenmesin diye mevcut kayıtlar alınır
   const loadExisting = useCallback(() => {
-    return supabase
-      .from('activities')
-      .select('activity_date, type, duration_min, calories_burned')
-      .eq('user_id', user.id)
-      .then(({ data }) => {
-        if (data) setExisting(data)
-      })
+    return fetchExisting(user.id).then(({ records, error }) => {
+      if (error) {
+        setExisting(null)
+        setExistingError('Tekrar kayıt kontrolü yapılamadı: ' + error.message)
+        return null
+      }
+      setExisting(records)
+      setExistingError('')
+      return records
+    })
   }, [user.id])
 
   useEffect(() => {
@@ -74,6 +97,10 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
   const processEntries = useCallback(
     (entries) => {
       setParseError('')
+      if (existing === null) {
+        setParseError('Önce mevcut aktivitelerin yüklenmesi gerekir.')
+        return
+      }
       // Dosyada kalori yoksa tahmin için kilo gerekir
       const weightKg = Number(profile?.weight_kg) || 70
       const parsed = []
@@ -98,7 +125,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
 
       const marked = markDuplicates(parsed, existing)
       setItems(marked)
-      // Zaten kayıtlı olanların seçimi baştan kaldırılır
+      // Olası tekrarların seçimi baştan kaldırılır; kullanıcı isterse seçebilir.
       setSelectedKeys(new Set(marked.filter((x) => !x.isDuplicate).map((x) => x._key)))
     },
     [existing, profile?.weight_kg, sourceOverride]
@@ -157,6 +184,23 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
     if (chosen.length === 0) return
 
     setImporting(true)
+    const latest = await loadExisting()
+    if (latest === null) {
+      setImporting(false)
+      return
+    }
+    const refreshed = markDuplicates(items, latest)
+    const newlyDuplicate = refreshed.filter((item, index) =>
+      item.isDuplicate && !items[index].isDuplicate && selectedKeys.has(item._key)
+    )
+    if (newlyDuplicate.length) {
+      const keys = new Set(newlyDuplicate.map((item) => item._key))
+      setItems(refreshed)
+      setSelectedKeys((previous) => new Set([...previous].filter((key) => !keys.has(key))))
+      setParseError('Yeni olası tekrarlar bulundu. Aktarmadan önce seçimini kontrol et.')
+      setImporting(false)
+      return
+    }
     const rows = chosen.map((item) => toActivityRow(item, user.id))
     const { error } = await supabase.from('activities').insert(rows)
     if (error) {
@@ -168,14 +212,19 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
     // Aynı türde bağlı cihaz varsa son senkron zamanı güncellenir
     const sources = new Set(chosen.map((c) => c.source))
     const matchedDevices = devices.filter((d) => sources.has(d.device_type))
-    await Promise.all(
+    const syncResults = await Promise.all(
       matchedDevices.map((d) =>
         supabase.from('devices').update({ last_sync: new Date().toISOString() }).eq('id', d.id)
       )
     )
 
     setImporting(false)
-    showMessage('success', `${rows.length} gerçek antrenman Aktiviteler sayfasına aktarıldı.`)
+    const syncErrors = syncResults.filter((result) => result.error).map((result) => result.error.message)
+    if (syncErrors.length) {
+      showMessage('error', `${rows.length} antrenman aktarıldı, ancak senkronizasyon tarihi güncellenemedi: ${syncErrors.join(', ')}`)
+    } else {
+      showMessage('success', `${rows.length} gerçek antrenman Aktiviteler sayfasına aktarıldı.`)
+    }
     clearPreview()
     await loadExisting()
     if (onImported) onImported()
@@ -192,6 +241,13 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
           {' '}<b>.gpx</b>, <b>.tcx</b>, <b>.xml</b> veya <b>.csv</b> dosyalarını yükle; mesafe, eğim,
           nabız ve kalori otomatik hesaplansın.
         </p>
+
+        {existing === null && (
+          <div className={`alert ${existingError ? 'alert-error' : ''}`}>
+            {existingError || 'Mevcut aktiviteler kontrol ediliyor...'}
+            {existingError && <button type="button" className="btn-small" onClick={loadExisting}>Tekrar dene</button>}
+          </div>
+        )}
 
         <label>Kaynak cihaz (opsiyonel)</label>
         <div className="chip-scroll">
@@ -286,7 +342,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
                         {item.type}
                         <span className="badge">{item.source}</span>
                         <span className="badge">{item.format}</span>
-                        {item.isDuplicate && <span className="badge badge-red">Zaten kayıtlı</span>}
+                        {item.isDuplicate && <span className="badge badge-red">Olası tekrar</span>}
                       </b>
                       <span className="muted">
                         {item.activity_date} · {item.title}
@@ -315,7 +371,7 @@ export default function WearableImportCard({ devices = [], onImported, showMessa
           <button
             type="button"
             className="btn-block"
-            disabled={selectedCount === 0 || importing}
+            disabled={selectedCount === 0 || importing || existing === null}
             onClick={handleImport}
           >
             {importing ? 'Aktarılıyor...' : `Seçilenleri Aktivitelere Aktar (${selectedCount})`}

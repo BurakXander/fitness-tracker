@@ -17,6 +17,12 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 - **Admin panel:** Change user roles, manage users and activity logs, and write personal advice.
 - **PWA support:** Installable as an app on mobile and desktop browsers.
 
+Wearable CSV imports require a duration in minutes or `HH:MM:SS` (up to 600 minutes).
+Potential duplicate workouts are deselected for review, but can be selected manually.
+Live workouts now save individual sets; older live-workout summaries cannot recover
+the original per-set values and may still need correction. Deleting the last weight
+entry keeps the separately editable profile weight.
+
 ## User roles
 
 | Role | Permissions |

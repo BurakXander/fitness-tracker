@@ -77,17 +77,33 @@ export function computePersonalRecords(activities = []) {
     const list = act.details?.exercises
     if (!Array.isArray(list) || list.length === 0) return
 
+    const sessionExercises = new Map()
     list.forEach((ex) => {
       const sets = Number(ex.sets) || 0
       const reps = Number(ex.reps) || 0
       const kg = Number(ex.kg) || 0
       if (!ex.name || sets <= 0 || reps <= 0) return
 
-      const volume = Math.round(sets * reps * kg)
+      const volume = sets * reps * kg
       const oneRM = estimateOneRM(kg, reps)
-      const entry = byExercise.get(ex.name) || {
-        name: ex.name,
-        group: EXERCISE_GROUPS[ex.name] || 'Diğer',
+      const session = sessionExercises.get(ex.name) || {
+        sets: 0, volume: 0, kg: 0, reps: 0, oneRM: 0,
+      }
+      session.sets += sets
+      session.volume += volume
+      if (kg > session.kg || (kg === session.kg && reps > session.reps)) {
+        session.kg = kg
+        session.reps = reps
+      }
+      session.oneRM = Math.max(session.oneRM, oneRM)
+      sessionExercises.set(ex.name, session)
+    })
+
+    sessionExercises.forEach((session, name) => {
+      session.volume = Math.round(session.volume)
+      const entry = byExercise.get(name) || {
+        name,
+        group: EXERCISE_GROUPS[name] || 'Diğer',
         bestWeight: 0,
         bestWeightReps: 0,
         bestWeightDate: null,
@@ -100,29 +116,26 @@ export function computePersonalRecords(activities = []) {
       }
 
       entry.sessions += 1
-      entry.totalSets += sets
-      if (volume > entry.bestVolume) entry.bestVolume = volume
-      if (kg > entry.bestWeight) {
-        entry.bestWeight = kg
-        entry.bestWeightReps = reps
+      entry.totalSets += session.sets
+      if (session.volume > entry.bestVolume) entry.bestVolume = session.volume
+      if (session.kg > entry.bestWeight ||
+          (session.kg === entry.bestWeight && session.reps > entry.bestWeightReps)) {
+        entry.bestWeight = session.kg
+        entry.bestWeightReps = session.reps
         entry.bestWeightDate = act.activity_date
       }
-      if (oneRM > entry.bestOneRM) {
-        entry.bestOneRM = oneRM
+      if (session.oneRM > entry.bestOneRM) {
+        entry.bestOneRM = session.oneRM
         entry.bestOneRMDate = act.activity_date
       }
-      if (kg > 0) {
+      if (session.kg > 0) {
         entry.history.push({
           date: act.activity_date,
-          kg,
-          reps,
-          sets,
-          oneRM,
-          volume,
+          ...session,
         })
       }
 
-      byExercise.set(ex.name, entry)
+      byExercise.set(name, entry)
     })
   })
 
@@ -145,12 +158,14 @@ export function computeMuscleGroupSets(activities = []) {
       const group = EXERCISE_GROUPS[ex.name] || 'Diğer'
       const cur = groups.get(group) || { group, sets: 0, volume: 0 }
       cur.sets += sets
-      cur.volume += Math.round(sets * reps * kg)
+      cur.volume += sets * reps * kg
       groups.set(group, cur)
     })
   })
 
-  return [...groups.values()].sort((a, b) => b.sets - a.sets)
+  return [...groups.values()]
+    .map((group) => ({ ...group, volume: Math.round(group.volume) }))
+    .sort((a, b) => b.sets - a.sets)
 }
 
 // Güç sekmesinin üstündeki toplamlar
@@ -288,13 +303,12 @@ export function suggestGoalProgress(goal, { activities = [], weightLogs = [], no
     const sorted = [...weightLogs]
       .filter((w) => w.weight_kg && w.logged_at)
       .sort((a, b) => String(a.logged_at).localeCompare(String(b.logged_at)))
-    if (sorted.length < 2) return null
     const afterStart = createdDate
       ? sorted.filter((w) => String(w.logged_at).slice(0, 10) >= createdDate)
       : sorted
-    // Başlangıç kilosu: hedef oluşturulduktan sonraki ilk tartı
-    const base = afterStart.length >= 2 ? afterStart[0] : sorted[0]
-    const latest = sorted[sorted.length - 1]
+    if (afterStart.length < 2) return null
+    const base = afterStart[0]
+    const latest = afterStart[afterStart.length - 1]
     const lost = Math.max(0, Math.round((Number(base.weight_kg) - Number(latest.weight_kg)) * 10) / 10)
     return { value: lost, reason: `${base.weight_kg} kg → ${latest.weight_kg} kg tartı değişimi` }
   }

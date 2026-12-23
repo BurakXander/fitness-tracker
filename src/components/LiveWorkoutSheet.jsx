@@ -38,18 +38,25 @@ const playBeep = () => {
 
 // Şablondaki "4 set" bilgisini tek tek işaretlenebilen set satırlarına açar
 const buildBlocks = (list) =>
-  list.map((ex, idx) => {
+  list.reduce((blocks, ex, idx) => {
     const count = Math.max(1, Number(ex.sets) || 3)
-    return {
-      id: `${ex.name}-${idx}-${Date.now()}`,
-      name: ex.name,
-      sets: Array.from({ length: count }, () => ({
-        reps: String(ex.reps || '8'),
-        kg: ex.kg == null ? '' : String(ex.kg),
-        done: false,
-      })),
+    const sets = Array.from({ length: count }, () => ({
+      reps: String(ex.reps || '8'),
+      kg: ex.kg == null ? '' : String(ex.kg),
+      done: false,
+    }))
+    const last = blocks[blocks.length - 1]
+    if (last?.name === ex.name) {
+      last.sets.push(...sets)
+    } else {
+      blocks.push({ id: `${ex.name}-${idx}-${Date.now()}`, name: ex.name, sets })
     }
-  })
+    return blocks
+  }, [])
+
+const isValidSet = (set) =>
+  Number.isInteger(Number(set.reps)) && Number(set.reps) >= 1 && Number(set.reps) <= 200 &&
+  (set.kg === '' || (Number.isFinite(Number(set.kg)) && Number(set.kg) >= 0 && Number(set.kg) <= 500))
 
 // Canlı antrenman: set işaretleme, dinlenme sayacı ve süre takibi
 export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClose, onSaved, showMessage }) {
@@ -132,10 +139,9 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
       const met = EXERCISES.find((e) => e.name === b.name)?.met ?? 4.5
       b.sets.forEach((s) => {
         totalSets += 1
-        if (!s.done) return
-        const reps = Math.max(0, Math.min(200, Number(s.reps) || 0))
-        const kg = Math.max(0, Math.min(500, Number(s.kg) || 0))
-        if (reps <= 0) return
+        if (!s.done || !isValidSet(s)) return
+        const reps = Number(s.reps)
+        const kg = Number(s.kg) || 0
         completedSets += 1
         volume += reps * kg
         metWeighted += met
@@ -237,25 +243,25 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
 
   // İşaretli setleri özetleyip aktivite olarak kaydeder
   const finishWorkout = async () => {
+    if (blocks.some((b) => b.sets.some((s) => s.done && !isValidSet(s)))) {
+      showMessage('error', 'Tamamlanan setlerde tekrar 1–200 tam sayı, ağırlık ise 0–500 kg olmalı.')
+      return
+    }
     if (metrics.completedSets === 0) {
       showMessage('error', 'Kaydetmek için en az 1 seti tamamlandı olarak işaretle.')
       return
     }
 
-    const exercises = blocks
-      .map((b) => {
-        const doneSets = b.sets.filter((s) => s.done && Number(s.reps) > 0 && Number(s.reps) <= 200)
-        if (doneSets.length === 0) return null
-        const avgReps = Math.round(
-          doneSets.reduce((sum, s) => sum + Number(s.reps), 0) / doneSets.length
-        )
-        const weights = doneSets
-          .map((s) => Math.min(500, Number(s.kg)))
-          .filter((n) => n > 0)
-        const topKg = weights.length > 0 ? Math.max(...weights) : null
-        return { name: b.name, sets: doneSets.length, reps: avgReps, kg: topKg }
-      })
-      .filter(Boolean)
+    const exercises = blocks.flatMap((b) =>
+      b.sets
+        .filter((s) => s.done)
+        .map((s) => ({
+          name: b.name,
+          sets: 1,
+          reps: Number(s.reps),
+          kg: Number(s.kg) > 0 ? Number(s.kg) : null,
+        }))
+    )
 
     if (exercises.length === 0) {
       showMessage('error', 'Tamamlanan setlerde geçerli tekrar sayısı (1–200) olmalı.')
@@ -478,7 +484,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
               ▶ Antrenmanı Başlat
             </button>
           ) : (
-            <button type="button" className="btn-block" disabled={saving || metrics.completedSets === 0} onClick={finishWorkout}>
+            <button type="button" className="btn-block" disabled={saving || !hasAnyDone} onClick={finishWorkout}>
               {saving ? 'Kaydediliyor...' : `Antrenmanı Bitir ve Kaydet (${metrics.completedSets} set)`}
             </button>
           )}

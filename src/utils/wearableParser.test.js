@@ -86,6 +86,21 @@ test('parseTCX parses Garmin activity with reported calories and HR', () => {
   assert.equal(items[0].elevation_gain_m, 40)
 })
 
+test('parseTCX sums lap distances without adding cumulative trackpoint distances', () => {
+  const tcx = `<TrainingCenterDatabase><Activity Sport="Running"><Id>2025-01-01T10:00:00Z</Id>
+    <Lap><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1000</DistanceMeters>
+      <Track><Trackpoint><DistanceMeters>500</DistanceMeters></Trackpoint>
+      <Trackpoint><DistanceMeters>1000</DistanceMeters></Trackpoint></Track></Lap>
+    <Lap><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1000</DistanceMeters>
+      <Track><Trackpoint><DistanceMeters>1500</DistanceMeters></Trackpoint>
+      <Trackpoint><DistanceMeters>2000</DistanceMeters></Trackpoint></Track></Lap>
+  </Activity></TrainingCenterDatabase>`
+  const [activity] = parseTCX(tcx)
+  assert.equal(activity.distance_km, 2)
+  assert.equal(activity.duration_min, 20)
+  assert.equal(activity.speed_kmh, 6)
+})
+
 test('parseAppleHealthXML converts units and extracts sourceName', () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
   <HealthData>
@@ -113,6 +128,16 @@ test('parseActivityCSV supports semicolon Turkish CSV and comma Fitbit CSV', () 
   assert.equal(items[0].calories_burned, 350)
   assert.equal(items[0].distance_km, 5.1)
   assert.equal(items[0].source, 'Fitbit')
+})
+
+test('parseActivityCSV reads clock durations and rejects missing or invalid durations', () => {
+  const header = 'date,type,duration,calories\n'
+  assert.equal(parseActivityCSV(header + '2025-01-01,Running,00:45:00,300')[0].duration_min, 45)
+  assert.equal(parseActivityCSV(header + '2025-01-01,Running,01:30:30,300')[0].duration_min, 91)
+  for (const duration of ['', '00:99:00', '00:45', '601', '0', 'abc45']) {
+    assert.throws(() => parseActivityCSV(header + `2025-01-01,Running,${duration},300`), /süre/i)
+  }
+  assert.throws(() => parseActivityCSV('date,calories\n2025-01-01,300'), /süre/i)
 })
 
 test('markDuplicates flags existing records and toActivityRow matches DB schema', () => {

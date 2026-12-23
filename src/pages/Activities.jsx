@@ -122,7 +122,7 @@ export default function Activities() {
         const sets = Number(x.sets)
         const reps = Number(x.reps)
         if (x.sets !== '' && (!Number.isInteger(sets) || sets < 1 || sets > 20)) e.exercises = 'Set sayısı 1 ile 20 arasında olmalı.'
-        if (x.reps !== '' && (!Number.isInteger(reps) || reps < 1 || reps > 100)) e.exercises = 'Tekrar sayısı 1 ile 100 arasında olmalı.'
+        if (x.reps !== '' && (!Number.isInteger(reps) || reps < 1 || reps > 200)) e.exercises = 'Tekrar sayısı 1 ile 200 arasında olmalı.'
         if (x.kg !== '' && !(Number(x.kg) >= 0 && Number(x.kg) <= 500)) e.exercises = 'Ağırlık 0 ile 500 kg arasında olmalı.'
       })
     } else if (mode) {

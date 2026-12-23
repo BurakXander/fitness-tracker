@@ -29,8 +29,8 @@ const emptyForm = () => ({
 export default function Goals() {
   const { user } = useAuth()
   const [items, setItems] = useState([])
-  const [activities, setActivities] = useState([])
-  const [weightLogs, setWeightLogs] = useState([])
+  const [activities, setActivities] = useState(null)
+  const [weightLogs, setWeightLogs] = useState(null)
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState(emptyForm())
   const [editingId, setEditingId] = useState(null)
@@ -50,12 +50,15 @@ export default function Goals() {
       supabase.from('activities').select('activity_date, calories_burned, details').eq('user_id', user.id),
       supabase.from('weight_logs').select('weight_kg, logged_at').eq('user_id', user.id).order('logged_at', { ascending: true }),
     ]).then(([g, a, w]) => {
-      if (g.error) setMessage({ type: 'error', text: 'Hedefler yüklenemedi: ' + g.error.message })
-      else {
-        setItems(g.data)
-        if (!a.error && a.data) setActivities(a.data)
-        if (!w.error && w.data) setWeightLogs(w.data)
-      }
+      if (!g.error) setItems(g.data)
+      setActivities(a.error ? null : a.data)
+      setWeightLogs(w.error ? null : w.data)
+      const failures = [
+        g.error && `Hedefler yüklenemedi: ${g.error.message}`,
+        a.error && `Aktiviteler yüklenemedi; aktivite önerileri kullanılamıyor: ${a.error.message}`,
+        w.error && `Kilo kayıtları yüklenemedi; kilo önerileri kullanılamıyor: ${w.error.message}`,
+      ].filter(Boolean)
+      if (failures.length) setMessage({ type: 'error', text: failures.join(' ') })
       setLoading(false)
     })
   }, [user.id])
@@ -65,8 +68,9 @@ export default function Goals() {
   }, [load])
 
   const showMessage = (type, text) => {
-    setMessage({ type, text })
-    setTimeout(() => setMessage(null), 4000)
+    const next = { type, text }
+    setMessage(next)
+    setTimeout(() => setMessage((current) => current === next ? null : current), 4000)
   }
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
@@ -306,7 +310,12 @@ export default function Goals() {
                       <button type="button" className="btn-small btn-secondary" onClick={() => setProgressFor(null)}>Vazgeç</button>
                     </div>
                   ) : (() => {
-                    const suggestion = suggestGoalProgress(g, { activities, weightLogs })
+                    const sourceAvailable = g.goal_type === 'Kilo verme'
+                      ? weightLogs !== null
+                      : activities !== null
+                    const suggestion = sourceAvailable
+                      ? suggestGoalProgress(g, { activities: activities || [], weightLogs: weightLogs || [] })
+                      : null
                     const canSync = suggestion && suggestion.value !== Number(g.current_value)
                     return (
                       <div className="goal-actions-row">
