@@ -10,7 +10,7 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 - **Aktivite takibi:** Antrenman ekleme, düzenleme, silme; hız/eğim, set/tekrar ve yoğunluk bazlı kalori hesabı; **canlı antrenman modu** (set takibi ve otomatik dinlenme sayacı); hazır antrenman şablonları; CSV dışa aktarma.
 - **Beslenme (diyet) kaydı:** Haftalık görünümde öğün kaydı, 180+ yiyecek veritabanı, kendi yiyeceklerini ekleme, favoriler, önceki günden öğün kopyalama, kalori ve makro (protein/yağ/karbonhidrat) değerleri; CSV dışa aktarma.
 - **Hedefler:** Hedef oluşturma, ilerleme güncelleme, gerçek aktivite ve kilo kayıtlarından otomatik ilerleme önerisi, süresi dolan hedef uyarısı.
-- **İlerleme ve analitik:** Kilo (trend çizgisi), enerji ve aktivite grafikleri (Recharts); **Güç ve Kişisel Rekorlar (PR / tahmini 1RM)** ve kas grubu set dağılımı; **Haftalık Sağlık Raporu (PDF / yazdır)**.
+- **İlerleme ve analitik:** Kilo (trend çizgisi), enerji ve aktivite grafikleri (kendi SVG component'lerimiz); **Güç ve Kişisel Rekorlar (PR / tahmini 1RM)** ve kas grubu set dağılımı; **Haftalık Sağlık Raporu (PDF / yazdır)**.
 - **Giyilebilir cihazlar:** Apple Health (`.xml`), Strava/Garmin/Apple Watch (`.gpx`, `.tcx`) ve Fitbit/genel (`.csv`) dosyalarından gerçek antrenman aktarımı (yükseklik profili ve tekrar kayıt koruması ile); ek olarak hızlı cihaz simülasyonu.
 - **Ana sayfa:** Günlük/haftalık beslenme özeti, 4'lü analiz kartları, **28 günlük alışkanlık serisi (streak) ısı haritası**, VKİ ve koç tavsiyeleri.
 - **Koç paneli:** Kullanıcıların antrenmanlarını izleme, pasif kullanıcıları görme, kişisel tavsiye yazma.
@@ -31,7 +31,7 @@ Rol bilgisi `profiles.role` alanında tutulur. Sayfa erişimi `ProtectedRoute` b
 
 - React 19, React Router, Vite
 - HTML, CSS, JavaScript
-- Recharts (grafikler)
+- Kendi yazdığımız SVG grafikler (grafik kütüphanesi yok)
 - Supabase (kimlik doğrulama ve veritabanı)
 
 ## Kurulum ve çalıştırma

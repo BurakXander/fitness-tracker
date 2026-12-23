@@ -1,19 +1,18 @@
 import { useMemo, useState } from 'react'
-import {
-  ResponsiveContainer, BarChart, Bar, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip,
-} from 'recharts'
+import BarChart from './charts/BarChart'
+import LineChart from './charts/LineChart'
 import {
   computeMuscleGroupSets,
   computePersonalRecords,
   computeStrengthSummary,
 } from '../utils/workoutAnalytics'
 
-const C = { trend: '#9b8cf2', burn: '#f2805a', kcal: '#5b8def', grid: '#2e2e33' }
-const tooltipStyle = {
-  contentStyle: { background: '#27272b', border: '1px solid #2e2e33', borderRadius: 12 },
-  labelStyle: { color: '#f4f4f5' },
-}
+// Grafiklerde gösterilecek seriler: veri alanı, görünen ad ve renk
+const GROUP_SERIES = [{ key: 'sets', name: 'Toplam set', color: '#9b8cf2' }]
+const PROGRESS_SERIES = [
+  { key: 'kg', name: 'Kaldırılan', color: '#5b8def', width: 2, dots: 3 },
+  { key: 'oneRM', name: 'Tahmini 1RM', color: '#f2805a', width: 3, dots: 3 },
+]
 
 const shortDate = (s) =>
   new Date(s + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
@@ -21,6 +20,7 @@ const shortDate = (s) =>
 export default function StrengthTab({ activities, loading, rangeLabel }) {
   const prs = useMemo(() => computePersonalRecords(activities), [activities])
   const groups = useMemo(() => computeMuscleGroupSets(activities), [activities])
+  const groupChart = groups.map((g) => ({ label: g.group, sets: g.sets }))
   const summary = useMemo(() => computeStrengthSummary(activities), [activities])
   const [selectedName, setSelectedName] = useState('')
 
@@ -29,7 +29,7 @@ export default function StrengthTab({ activities, loading, rangeLabel }) {
   const activePr = prs.find((p) => p.name === activeName) || null
   const progression = activePr
     ? activePr.history.map((h) => ({
-        date: shortDate(h.date),
+        label: shortDate(h.date),
         kg: h.kg,
         oneRM: h.oneRM,
       }))
@@ -66,17 +66,7 @@ export default function StrengthTab({ activities, loading, rangeLabel }) {
         {groups.length > 0 && (
           <>
             <h2 className="sub-heading">Kas grubu set dağılımı</h2>
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={groups} margin={{ top: 10, right: 0, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke={C.grid} vertical={false} strokeDasharray="4 4" />
-                  <XAxis dataKey="group" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 12 }} />
-                  <YAxis orientation="right" tickLine={false} axisLine={false} width={40} allowDecimals={false} />
-                  <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
-                  <Bar dataKey="sets" name="Toplam set" fill={C.trend} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <BarChart data={groupChart} series={GROUP_SERIES} title="Kas grubuna göre set sayısı" allLabels />
           </>
         )}
       </div>
@@ -100,18 +90,14 @@ export default function StrengthTab({ activities, loading, rangeLabel }) {
           {progression.length < 2 ? (
             <p className="empty">Gelişim grafiği için bu harekette en az 2 kayıt gerekli.</p>
           ) : (
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={progression} margin={{ top: 10, right: 0, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke={C.grid} vertical={false} strokeDasharray="4 4" />
-                  <XAxis dataKey="date" tickLine={false} axisLine={false} minTickGap={20} />
-                  <YAxis orientation="right" domain={['dataMin - 5', 'dataMax + 5']} tickLine={false} axisLine={false} width={44} />
-                  <Tooltip {...tooltipStyle} />
-                  <Line type="monotone" dataKey="kg" name="Kaldırılan (kg)" stroke={C.kcal} strokeWidth={2} dot={{ r: 3 }} />
-                  <Line type="monotone" dataKey="oneRM" name="Tahmini 1RM (kg)" stroke={C.burn} strokeWidth={3} dot={{ r: 3 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <>
+              <LineChart data={progression} series={PROGRESS_SERIES} title={`${activeName} gelişimi (kg)`} />
+              <div className="legend-card">
+                {PROGRESS_SERIES.map((s) => (
+                  <span key={s.key}><i className="dot" style={{ background: s.color }} /> {s.name} (kg)</span>
+                ))}
+              </div>
+            </>
           )}
         </div>
       )}

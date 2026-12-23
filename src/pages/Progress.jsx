@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar, ComposedChart, ReferenceLine,
-  XAxis, YAxis, CartesianGrid, Tooltip,
-} from 'recharts'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { calcDailyTarget } from '../utils/calculations'
+import BarChart from '../components/charts/BarChart'
+import LineChart from '../components/charts/LineChart'
 import StrengthTab from '../components/StrengthTab'
 import WeeklyReportTab from '../components/WeeklyReportTab'
 
@@ -38,11 +36,18 @@ const TABS = [
   { key: 'report', label: 'Rapor' },
 ]
 
-const C = { kcal: '#5b8def', burn: '#f2805a', trend: '#9b8cf2', grid: '#2e2e33', muted: '#9a9aa3' }
-const tooltipStyle = {
-  contentStyle: { background: '#27272b', border: '1px solid #2e2e33', borderRadius: 12 },
-  labelStyle: { color: '#f4f4f5' },
-}
+const C = { kcal: '#5b8def', burn: '#f2805a', trend: '#9b8cf2' }
+
+// Grafiklerde gösterilecek seriler: veri alanı, görünen ad ve renk
+const WEIGHT_SERIES = [
+  { key: 'kg', name: 'Tartı', color: C.trend, width: 1, opacity: 0.4, dots: 2 },
+  { key: 'trend', name: 'Trend', color: C.trend, width: 3 },
+]
+const ENERGY_SERIES = [
+  { key: 'intake', name: 'Alınan', color: C.kcal },
+  { key: 'burned', name: 'Aktivite', color: C.burn },
+]
+const ACTIVITY_SERIES = [{ key: 'minutes', name: 'Süre (dk)', color: C.burn }]
 
 // Kilo trendi: üstel hareketli ortalama (tartıdaki günlük oynamaları yumuşatır).
 // Kayıtlar arası gün sayısı arttıkça yeni tartının ağırlığı da artar,
@@ -195,7 +200,7 @@ export default function Progress() {
   // ---------- Kilo verileri ----------
   const allTrend = useMemo(() => withTrend(weights), [weights])
   const weightRows = allTrend.filter((w) => !from || w.logged_at.slice(0, 10) >= from)
-  const weightChart = weightRows.map((w) => ({ date: shortDate(w.logged_at.slice(0, 10)), kg: w.kg, trend: w.trend }))
+  const weightChart = weightRows.map((w) => ({ label: shortDate(w.logged_at.slice(0, 10)), kg: w.kg, trend: w.trend }))
   const avgWeight = weightRows.length
     ? (weightRows.reduce((s, w) => s + w.kg, 0) / weightRows.length).toFixed(1)
     : null
@@ -213,7 +218,7 @@ export default function Progress() {
   const burnByDay = {}
   activities.forEach((a) => (burnByDay[a.activity_date] = (burnByDay[a.activity_date] || 0) + Number(a.calories_burned || 0)))
   const energyDays = Object.keys({ ...intakeByDay, ...burnByDay }).sort()
-  const energyChart = energyDays.map((d) => ({ date: shortDate(d), intake: intakeByDay[d] || 0, burned: burnByDay[d] || 0 }))
+  const energyChart = energyDays.map((d) => ({ label: shortDate(d), intake: intakeByDay[d] || 0, burned: burnByDay[d] || 0 }))
   const loggedDays = Object.keys(intakeByDay)
   const avgIntake = loggedDays.length
     ? Math.round(loggedDays.reduce((s, d) => s + intakeByDay[d], 0) / loggedDays.length)
@@ -226,7 +231,7 @@ export default function Progress() {
   const byTypeMap = {}
   activities.forEach((a) => (byTypeMap[a.type] = (byTypeMap[a.type] || 0) + Number(a.duration_min || 0)))
   const byType = Object.entries(byTypeMap)
-    .map(([type, minutes]) => ({ type, minutes }))
+    .map(([label, minutes]) => ({ label, minutes }))
     .sort((x, y) => y.minutes - x.minutes)
 
   const rangeLabel = from ? `${longDate(from)} – ${longDate(today())}` : 'Tüm kayıtlar'
@@ -291,18 +296,7 @@ export default function Progress() {
             {loading ? <p className="empty">Yükleniyor...</p> : weightChart.length < 2 ? (
               <p className="empty">Grafik için bu aralıkta en az 2 kilo kaydı gerekli.</p>
             ) : (
-              <div className="chart-box">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={weightChart} margin={{ top: 10, right: 0, left: -16, bottom: 0 }}>
-                    <CartesianGrid stroke={C.grid} vertical={false} strokeDasharray="4 4" />
-                    <XAxis dataKey="date" tickLine={false} axisLine={false} minTickGap={20} />
-                    <YAxis orientation="right" domain={['dataMin - 0.5', 'dataMax + 0.5']} tickLine={false} axisLine={false} width={44} tickFormatter={(v) => v.toFixed(1)} />
-                    <Tooltip {...tooltipStyle} />
-                    <Line type="monotone" dataKey="kg" name="Tartı" stroke={C.trend} strokeOpacity={0.35} strokeWidth={1} dot={{ r: 2, fill: C.trend, fillOpacity: 0.5 }} />
-                    <Line type="monotone" dataKey="trend" name="Trend" stroke={C.trend} strokeWidth={3} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+              <LineChart data={weightChart} series={WEIGHT_SERIES} title="Kilo grafiği (kg)" formatValue={(v) => v.toFixed(1)} />
             )}
           </>
         )}
@@ -320,21 +314,10 @@ export default function Progress() {
             {loading ? <p className="empty">Yükleniyor...</p> : energyChart.length === 0 ? (
               <p className="empty">Bu aralıkta yemek veya aktivite kaydı yok.</p>
             ) : (
-              <div className="chart-box">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={energyChart} margin={{ top: 10, right: 0, left: -16, bottom: 0 }}>
-                    <CartesianGrid stroke={C.grid} vertical={false} strokeDasharray="4 4" />
-                    <XAxis dataKey="date" tickLine={false} axisLine={false} minTickGap={20} />
-                    <YAxis orientation="right" tickLine={false} axisLine={false} width={44} />
-                    <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
-                    <Bar dataKey="intake" name="Alınan (kcal)" fill={C.kcal} radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="burned" name="Aktiviteyle yakılan (kcal)" fill={C.burn} radius={[3, 3, 0, 0]} />
-                    {expenditure && (
-                      <ReferenceLine y={expenditure} stroke={C.burn} strokeDasharray="6 4" />
-                    )}
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
+              <BarChart
+                data={energyChart} series={ENERGY_SERIES} title="Günlük alınan ve yakılan kalori (kcal)"
+                reference={expenditure ? { value: expenditure, color: C.burn } : null}
+              />
             )}
           </>
         )}
@@ -350,17 +333,7 @@ export default function Progress() {
             {loading ? <p className="empty">Yükleniyor...</p> : byType.length === 0 ? (
               <p className="empty">Bu aralıkta aktivite kaydı yok.</p>
             ) : (
-              <div className="chart-box">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={byType} margin={{ top: 10, right: 0, left: -16, bottom: 0 }}>
-                    <CartesianGrid stroke={C.grid} vertical={false} strokeDasharray="4 4" />
-                    <XAxis dataKey="type" tickLine={false} axisLine={false} />
-                    <YAxis orientation="right" tickLine={false} axisLine={false} width={44} />
-                    <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
-                    <Bar dataKey="minutes" name="Süre (dk)" fill={C.burn} radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <BarChart data={byType} series={ACTIVITY_SERIES} title="Aktivite türüne göre süre (dk)" allLabels />
             )}
           </>
         )}

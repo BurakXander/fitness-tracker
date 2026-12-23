@@ -10,7 +10,7 @@ A personal health and fitness tracking app developed for the CENG 475 course. Us
 - **Activity tracking:** Add, edit and delete workouts; speed/incline, set/rep and intensity calorie estimation; **live workout mode** (interactive set checklist and automatic rest timer); workout templates; CSV export.
 - **Diet logging:** Weekly meal log, 180+ food database, custom foods, favorites, previous-day meal copy, calorie and macro (protein/fat/carbs) values; CSV export.
 - **Goals:** Create goals, update progress, automatic progress suggestions from logged workouts and weight entries, overdue goal warnings.
-- **Progress & analytics:** Weight (trend line), energy and activity charts (Recharts); **Strength & Personal Records (PR / estimated 1RM)** and muscle-group set volume; **Weekly Health Report (PDF / print)**.
+- **Progress & analytics:** Weight (trend line), energy and activity charts (our own SVG components); **Strength & Personal Records (PR / estimated 1RM)** and muscle-group set volume; **Weekly Health Report (PDF / print)**.
 - **Wearable devices:** Real workout import from Apple Health (`.xml`), Strava/Garmin/Apple Watch (`.gpx`, `.tcx`) and Fitbit/generic (`.csv`) files with elevation profile preview and duplicate detection, alongside quick device simulation.
 - **Dashboard:** Daily/weekly nutrition summary, 4-card insights grid, **28-day habit streak heatmap**, BMI and coach advice.
 - **Coach panel:** Follow users' workouts, spot inactive users and write personal advice.
@@ -31,7 +31,7 @@ The role is stored in the `profiles.role` field. Page access is controlled by th
 
 - React 19, React Router, Vite
 - HTML, CSS, JavaScript
-- Recharts (charts)
+- Hand-written SVG charts (no chart library)
 - Supabase (authentication and database)
 
 ## Setup and run
