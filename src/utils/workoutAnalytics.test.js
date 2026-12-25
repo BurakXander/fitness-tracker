@@ -9,6 +9,7 @@ import {
   suggestGoalProgress,
   calcElapsedSeconds,
   calcRestRemaining,
+  groupCompletedSets,
 } from './workoutAnalytics.js'
 
 test('estimateOneRM computes Epley 1RM and handles edge values', () => {
@@ -99,6 +100,49 @@ test('strength volume rounds after adding fractional-weight sets', () => {
   assert.equal(computePersonalRecords(acts)[0].bestVolume, 5)
   assert.equal(computeMuscleGroupSets(acts)[0].volume, 5)
   assert.equal(computeStrengthSummary(acts).totalVolume, 5)
+})
+
+test('completed workouts group only consecutive identical sets without changing analytics', () => {
+  const blocks = [
+    { name: 'Bench press', sets: [
+      { reps: '8', kg: '60', done: true },
+      { reps: '8', kg: '60.0', done: true },
+      { reps: '8', kg: '60', done: false },
+      { reps: '8', kg: '60', done: true },
+      { reps: '6', kg: '60', done: true },
+      { reps: '8', kg: '60', done: true },
+      { reps: '8', kg: '70', done: true },
+    ] },
+    { name: 'Squat', sets: [
+      { reps: '10', kg: '', done: true },
+      { reps: '10', kg: '0', done: true },
+    ] },
+    { name: 'Bench press', sets: [{ reps: '8', kg: '70', done: true }] },
+  ]
+  const grouped = groupCompletedSets(blocks)
+  assert.deepEqual(grouped, [
+    { name: 'Bench press', sets: 3, reps: 8, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 6, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 70 },
+    { name: 'Squat', sets: 2, reps: 10, kg: null },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 70 },
+  ])
+  const individual = blocks.flatMap((block) => block.sets.filter((set) => set.done).map((set) => ({
+    name: block.name, sets: 1, reps: Number(set.reps), kg: Number(set.kg) || null,
+  })))
+  const activity = (exercises) => [{ activity_date: '2026-12-10', details: { exercises } }]
+  assert.deepEqual(computeStrengthSummary(activity(grouped)), computeStrengthSummary(activity(individual)))
+  assert.deepEqual(computePersonalRecords(activity(grouped)), computePersonalRecords(activity(individual)))
+  assert.deepEqual(computeMuscleGroupSets(activity(grouped)), computeMuscleGroupSets(activity(individual)))
+})
+
+test('grouped sets remain editable when more than 20 identical sets are completed', () => {
+  const sets = Array.from({ length: 21 }, () => ({ reps: '8', kg: '60', done: true }))
+  assert.deepEqual(groupCompletedSets([{ name: 'Bench press', sets }]), [
+    { name: 'Bench press', sets: 20, reps: 8, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 60 },
+  ])
 })
 
 test('computeNutritionAdherence calculates hit days and macro percentages', () => {

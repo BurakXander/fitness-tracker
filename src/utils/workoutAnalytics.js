@@ -55,6 +55,26 @@ export const WORKOUT_TEMPLATES = [
   },
 ]
 
+// Tamamlanan aynı ardışık setleri düzenleme formunun 20 set sınırına kadar birleştirir.
+export function groupCompletedSets(blocks) {
+  const exercises = []
+  blocks.forEach((block) => {
+    block.sets.forEach((set) => {
+      if (!set.done) return
+      const reps = Number(set.reps)
+      const kg = Number(set.kg) > 0 ? Number(set.kg) : null
+      const previous = exercises[exercises.length - 1]
+      if (previous && previous.name === block.name && previous.reps === reps &&
+          previous.kg === kg && previous.sets < 20) {
+        previous.sets += 1
+      } else {
+        exercises.push({ name: block.name, sets: 1, reps, kg })
+      }
+    })
+  })
+  return exercises
+}
+
 // Tek tekrarda kaldırılabilecek tahmini en yüksek ağırlık (1RM).
 // Epley formülü: ağırlık × (1 + tekrar / 30)
 export function estimateOneRM(kg, reps) {

@@ -458,6 +458,7 @@ function parseNumber(val) {
   return cleaned === '' ? NaN : Number(cleaned)
 }
 
+// CSV süresini dakika veya saat:dakika:saniye biçiminden dakikaya çevirir.
 function parseDuration(val) {
   const raw = String(val ?? '').trim()
   if (raw.includes(':')) {

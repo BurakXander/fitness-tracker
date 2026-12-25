@@ -17,6 +17,7 @@ const SAMPLES = [
   { label: 'Örnek TCX (Garmin Bisiklet)', path: '/samples/garmin-bisiklet.tcx', name: 'garmin-bisiklet.tcx' },
 ]
 
+// Tekrar kontrolü için kullanıcının aktivitelerini sayfa sayfa yükler.
 async function fetchExisting(userId) {
   const records = []
   const pageSize = 500

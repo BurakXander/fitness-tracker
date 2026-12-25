@@ -19,8 +19,9 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 
 Giyilebilir cihaz CSV aktarımında süre dakika veya `SS:DD:ss` biçiminde (en fazla
 600 dakika) bulunmalıdır. Olası tekrarların seçimi kaldırılır; kullanıcı isterse
-elle seçebilir. Canlı antrenmanlar artık setleri ayrı ayrı kaydeder; eski özetlerden
-set değerleri geri getirilemediği için eski kayıtlar düzeltilmeye ihtiyaç duyabilir.
+elle seçebilir. Canlı antrenmanlar set detaylarını korur ve aynı ardışık setleri
+birleştirir; eski özetlerden set değerleri geri getirilemediği için eski kayıtlar
+düzeltilmeye ihtiyaç duyabilir.
 Son kilo kaydı silindiğinde ayrıca düzenlenebilen profil kilosu korunur.
 
 ## Kullanıcı rolleri

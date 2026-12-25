@@ -5,6 +5,7 @@ import {
   WORKOUT_TEMPLATES,
   calcElapsedSeconds,
   calcRestRemaining,
+  groupCompletedSets,
 } from '../utils/workoutAnalytics'
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -54,6 +55,7 @@ const buildBlocks = (list) =>
     return blocks
   }, [])
 
+// Tamamlanan setlerde geçerli tekrar ve ağırlık değerlerini denetler.
 const isValidSet = (set) =>
   Number.isInteger(Number(set.reps)) && Number(set.reps) >= 1 && Number(set.reps) <= 200 &&
   (set.kg === '' || (Number.isFinite(Number(set.kg)) && Number(set.kg) >= 0 && Number(set.kg) <= 500))
@@ -241,7 +243,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
     setBlocks((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== bi) : prev))
   }
 
-  // İşaretli setleri özetleyip aktivite olarak kaydeder
+  // Tamamlanan setleri gruplandırıp aktivite olarak kaydeder.
   const finishWorkout = async () => {
     if (blocks.some((b) => b.sets.some((s) => s.done && !isValidSet(s)))) {
       showMessage('error', 'Tamamlanan setlerde tekrar 1–200 tam sayı, ağırlık ise 0–500 kg olmalı.')
@@ -252,16 +254,7 @@ export default function LiveWorkoutSheet({ userId, weightKg, lastStrength, onClo
       return
     }
 
-    const exercises = blocks.flatMap((b) =>
-      b.sets
-        .filter((s) => s.done)
-        .map((s) => ({
-          name: b.name,
-          sets: 1,
-          reps: Number(s.reps),
-          kg: Number(s.kg) > 0 ? Number(s.kg) : null,
-        }))
-    )
+    const exercises = groupCompletedSets(blocks)
 
     if (exercises.length === 0) {
       showMessage('error', 'Tamamlanan setlerde geçerli tekrar sayısı (1–200) olmalı.')
