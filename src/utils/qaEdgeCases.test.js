@@ -47,8 +47,10 @@ test('parseTCX rejects zero-duration empty activities and parseWearableFile hand
   assert.equal(parsed[0].type, 'Yoga')
 })
 
-test('parseActivityCSV clamps extreme durations and calories', () => {
-  const csv = `Date,Type,Duration,Calories,Distance\n2026-12-15,Running,99999,999999,9999`
+test('parseActivityCSV rejects extreme durations and clamps calories and distance', () => {
+  const header = 'Date,Type,Duration,Calories,Distance\n'
+  assert.throws(() => parseActivityCSV(header + '2026-12-15,Running,99999,999999,9999'), /süre/i)
+  const csv = header + '2026-12-15,Running,600,999999,9999'
   const items = parseActivityCSV(csv)
   assert.equal(items[0].duration_min, 600)
   assert.equal(items[0].calories_burned, 10000)

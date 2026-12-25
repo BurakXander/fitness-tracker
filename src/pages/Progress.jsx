@@ -88,8 +88,9 @@ export default function Progress() {
   const [submitting, setSubmitting] = useState(false)
 
   const showMessage = useCallback((type, text) => {
-    setMessage({ type, text })
-    setTimeout(() => setMessage(null), 4000)
+    const next = { type, text }
+    setMessage(next)
+    setTimeout(() => setMessage((current) => current === next ? null : current), 4000)
   }, [])
 
   const from = useMemo(() => {
@@ -125,17 +126,20 @@ export default function Progress() {
 
   // Son kilo kaydını profile yaz
   const syncProfileWeight = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('weight_logs')
       .select('weight_kg')
       .eq('user_id', user.id)
       .order('logged_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(1)
-    if (data && data.length > 0) {
-      await supabase.from('profiles').update({ weight_kg: data[0].weight_kg }).eq('id', user.id)
-      refreshProfile()
-    }
+    if (error) return { error: 'Son kilo kaydı okunamadı: ' + error.message }
+    if (data.length === 0) return { empty: true }
+    const { error: updateError } = await supabase.from('profiles')
+      .update({ weight_kg: data[0].weight_kg }).eq('id', user.id).select('id').single()
+    if (updateError) return { error: 'Profil kilosu güncellenemedi: ' + updateError.message }
+    await refreshProfile()
+    return {}
   }
 
   // ---------- Kilo kaydı ekle / düzenle / sil ----------
@@ -172,14 +176,16 @@ export default function Progress() {
     const { error } = form.id
       ? await supabase.from('weight_logs').update(row).eq('id', form.id)
       : await supabase.from('weight_logs').insert({ ...row, user_id: user.id })
-    setSubmitting(false)
     if (error) {
+      setSubmitting(false)
       showMessage('error', 'Kaydedilemedi: ' + error.message)
       return
     }
-    showMessage('success', form.id ? 'Kayıt güncellendi.' : 'Kilo kaydedildi.')
     setSheetOpen(false)
-    await syncProfileWeight()
+    const sync = await syncProfileWeight()
+    setSubmitting(false)
+    if (sync.error) showMessage('error', 'Kilo kaydı kaydedildi ancak ' + sync.error)
+    else showMessage('success', form.id ? 'Kayıt güncellendi.' : 'Kilo kaydedildi.')
     setLoading(true)
     load()
   }
@@ -189,9 +195,11 @@ export default function Progress() {
     const { error } = await supabase.from('weight_logs').delete().eq('id', form.id)
     if (error) showMessage('error', 'Silinemedi: ' + error.message)
     else {
-      showMessage('success', 'Kayıt silindi.')
       setSheetOpen(false)
-      await syncProfileWeight()
+      const sync = await syncProfileWeight()
+      if (sync.error) showMessage('error', 'Kayıt silindi ancak ' + sync.error)
+      else if (sync.empty) showMessage('success', 'Son kilo kaydı silindi. Profil kilosu korundu.')
+      else showMessage('success', 'Kayıt silindi.')
       setLoading(true)
       load()
     }

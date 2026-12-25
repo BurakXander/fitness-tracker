@@ -17,6 +17,13 @@ CENG 475 dersi için geliştirilen kişisel sağlık ve fitness takip uygulamas�
 - **Admin paneli:** Kullanıcı rollerini değiştirme, kullanıcı ve aktivite kayıtlarını yönetme, kullanıcılara kişisel tavsiye yazma.
 - **PWA desteği:** Mobil ve masaüstü tarayıcılardan uygulama olarak kurulabilir.
 
+Giyilebilir cihaz CSV aktarımında süre dakika veya `SS:DD:ss` biçiminde (en fazla
+600 dakika) bulunmalıdır. Olası tekrarların seçimi kaldırılır; kullanıcı isterse
+elle seçebilir. Canlı antrenmanlar set detaylarını korur ve aynı ardışık setleri
+birleştirir; eski özetlerden set değerleri geri getirilemediği için eski kayıtlar
+düzeltilmeye ihtiyaç duyabilir.
+Son kilo kaydı silindiğinde ayrıca düzenlenebilen profil kilosu korunur.
+
 ## Kullanıcı rolleri
 
 | Rol | Yetkiler |

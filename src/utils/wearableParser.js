@@ -260,8 +260,14 @@ export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
     const idDate = extractTag(body, 'Id')
 
     // Bir antrenman birden çok tura (Lap) bölünebilir, turlar toplanır
-    const sumMatches = (tag) =>
-      [...body.matchAll(new RegExp(`<${tag}>([\\d.]+)<\\/${tag}>`, 'gi'))].reduce((s, x) => s + Number(x[1] || 0), 0)
+    const laps = [...body.matchAll(/<(?:[\w-]+:)?Lap\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?Lap>/gi)]
+    const sumMatches = (tag) => laps.reduce((sum, lap) => {
+      const summary = lap[1]
+        .replace(/<(?:[\w-]+:)?Track\b[^>]*>[\s\S]*?<\/(?:[\w-]+:)?Track>/gi, '')
+        .replace(/<(?:[\w-]+:)?Trackpoint\b[^>]*>[\s\S]*?<\/(?:[\w-]+:)?Trackpoint>/gi, '')
+      const value = Number(extractTag(summary, tag))
+      return sum + (Number.isFinite(value) && value > 0 ? value : 0)
+    }, 0)
 
     const totalTimeSec = sumMatches('TotalTimeSeconds')
     const totalDistMeters = sumMatches('DistanceMeters')
@@ -297,9 +303,11 @@ export function parseTCX(xmlText, { weightKg = 70, sourceOverride = '' } = {}) {
       const hrVal = hrBlock ? Number(extractTag(hrBlock, 'Value')) : NaN
       if (Number.isFinite(hrVal) && hrVal > 0) hrValues.push(hrVal)
 
-      const lat = Number(extractTag(tb, 'LatitudeDegrees'))
-      const lon = Number(extractTag(tb, 'LongitudeDegrees'))
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      const latText = extractTag(tb, 'LatitudeDegrees')
+      const lonText = extractTag(tb, 'LongitudeDegrees')
+      const lat = Number(latText)
+      const lon = Number(lonText)
+      if (latText !== null && lonText !== null && Number.isFinite(lat) && Number.isFinite(lon)) {
         if (prevPos) {
           const seg = haversineKm(prevPos.lat, prevPos.lon, lat, lon)
           if (seg * 1000 >= 0.5 && seg < 2) gpsDistKm += seg
@@ -450,6 +458,18 @@ function parseNumber(val) {
   return cleaned === '' ? NaN : Number(cleaned)
 }
 
+// CSV süresini dakika veya saat:dakika:saniye biçiminden dakikaya çevirir.
+function parseDuration(val) {
+  const raw = String(val ?? '').trim()
+  if (raw.includes(':')) {
+    const match = /^(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)$/.exec(raw)
+    if (!match) return NaN
+    return Number(match[1]) * 60 + Number(match[2]) + Number(match[3]) / 60
+  }
+  if (!/^\d+(?:[.,]\d+)?\s*(?:min(?:ute)?s?|dk|dakika)?$/i.test(raw)) return NaN
+  return parseNumber(raw)
+}
+
 // CSV: sütun sırası sabit değildir, başlıklar Türkçe veya İngilizce adlarından tanınır
 export function parseActivityCSV(csvText, { weightKg = 70, sourceOverride = '' } = {}) {
   const clean = csvText.replace(/^\uFEFF/, '').trim()
@@ -470,18 +490,21 @@ export function parseActivityCSV(csvText, { weightKg = 70, sourceOverride = '' }
   const iSource = findCol(/source|kaynak|device|cihaz/)
   const iNotes = findCol(/note|not|title|name/)
 
-  if (iDur === -1 && iCal === -1) {
-    throw new Error('CSV başlıkları tanınamadı. Süre (duration/süre) veya kalori (calories/kalori) sütunu gerekli.')
+  if (iDur === -1) {
+    throw new Error('CSV dosyasında süre (duration/süre) sütunu gerekli.')
   }
 
   const results = []
   for (let r = 1; r < lines.length; r++) {
     const cols = splitCsvLine(lines[r], sep)
-    const rawDur = iDur >= 0 ? parseNumber(cols[iDur]) : NaN
+    const rawDur = parseDuration(cols[iDur])
     const rawCal = iCal >= 0 ? parseNumber(cols[iCal]) : NaN
     const rawDist = iDist >= 0 ? parseNumber(cols[iDist]) : NaN
 
-    const durationMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.min(600, Math.round(rawDur)) : 30
+    if (!Number.isFinite(rawDur) || rawDur < 0.5 || rawDur > 600) {
+      throw new Error(`CSV ${r + 1}. satır: süre 1–600 dakika veya SS:DD:ss biçiminde olmalı.`)
+    }
+    const durationMin = Math.round(rawDur)
     const distanceKm = Number.isFinite(rawDist) && rawDist > 0 ? Math.min(500, rawDist) : 0
     const speedKmh = distanceKm > 0 ? Math.round((distanceKm / (durationMin / 60)) * 10) / 10 : null
     const type = mapSportType(iType >= 0 ? cols[iType] : '', speedKmh)

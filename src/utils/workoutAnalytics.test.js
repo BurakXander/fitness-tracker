@@ -9,6 +9,7 @@ import {
   suggestGoalProgress,
   calcElapsedSeconds,
   calcRestRemaining,
+  groupCompletedSets,
 } from './workoutAnalytics.js'
 
 test('estimateOneRM computes Epley 1RM and handles edge values', () => {
@@ -70,6 +71,80 @@ test('computeMuscleGroupSets and computeStrengthSummary aggregate sets and volum
   assert.equal(summary.totalVolume, 4 * 8 * 80 + 3 * 12 * 40 + 3 * 10 * 60)
 })
 
+test('strength analytics preserve different completed sets within one session', () => {
+  const acts = [{
+    activity_date: '2026-12-10',
+    details: { exercises: [
+      { name: 'Squat', sets: 1, reps: 10, kg: 20 },
+      { name: 'Squat', sets: 1, reps: 1, kg: 100 },
+      { name: 'Squat', sets: 1, reps: 8, kg: 80 },
+    ] },
+  }]
+  const pr = computePersonalRecords(acts)[0]
+  assert.equal(pr.sessions, 1)
+  assert.equal(pr.totalSets, 3)
+  assert.equal(pr.bestWeight, 100)
+  assert.equal(pr.bestWeightReps, 1)
+  assert.equal(pr.bestOneRM, 101.3)
+  assert.equal(pr.bestVolume, 940)
+  assert.equal(pr.history.length, 1)
+  assert.equal(computeStrengthSummary(acts).totalVolume, 940)
+  assert.equal(computeMuscleGroupSets(acts)[0].volume, 940)
+})
+
+test('strength volume rounds after adding fractional-weight sets', () => {
+  const acts = [{ activity_date: '2026-12-10', details: { exercises: [
+    { name: 'Squat', sets: 1, reps: 1, kg: 2.5 },
+    { name: 'Squat', sets: 1, reps: 1, kg: 2.5 },
+  ] } }]
+  assert.equal(computePersonalRecords(acts)[0].bestVolume, 5)
+  assert.equal(computeMuscleGroupSets(acts)[0].volume, 5)
+  assert.equal(computeStrengthSummary(acts).totalVolume, 5)
+})
+
+test('completed workouts group only consecutive identical sets without changing analytics', () => {
+  const blocks = [
+    { name: 'Bench press', sets: [
+      { reps: '8', kg: '60', done: true },
+      { reps: '8', kg: '60.0', done: true },
+      { reps: '8', kg: '60', done: false },
+      { reps: '8', kg: '60', done: true },
+      { reps: '6', kg: '60', done: true },
+      { reps: '8', kg: '60', done: true },
+      { reps: '8', kg: '70', done: true },
+    ] },
+    { name: 'Squat', sets: [
+      { reps: '10', kg: '', done: true },
+      { reps: '10', kg: '0', done: true },
+    ] },
+    { name: 'Bench press', sets: [{ reps: '8', kg: '70', done: true }] },
+  ]
+  const grouped = groupCompletedSets(blocks)
+  assert.deepEqual(grouped, [
+    { name: 'Bench press', sets: 3, reps: 8, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 6, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 70 },
+    { name: 'Squat', sets: 2, reps: 10, kg: null },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 70 },
+  ])
+  const individual = blocks.flatMap((block) => block.sets.filter((set) => set.done).map((set) => ({
+    name: block.name, sets: 1, reps: Number(set.reps), kg: Number(set.kg) || null,
+  })))
+  const activity = (exercises) => [{ activity_date: '2026-12-10', details: { exercises } }]
+  assert.deepEqual(computeStrengthSummary(activity(grouped)), computeStrengthSummary(activity(individual)))
+  assert.deepEqual(computePersonalRecords(activity(grouped)), computePersonalRecords(activity(individual)))
+  assert.deepEqual(computeMuscleGroupSets(activity(grouped)), computeMuscleGroupSets(activity(individual)))
+})
+
+test('grouped sets remain editable when more than 20 identical sets are completed', () => {
+  const sets = Array.from({ length: 21 }, () => ({ reps: '8', kg: '60', done: true }))
+  assert.deepEqual(groupCompletedSets([{ name: 'Bench press', sets }]), [
+    { name: 'Bench press', sets: 20, reps: 8, kg: 60 },
+    { name: 'Bench press', sets: 1, reps: 8, kg: 60 },
+  ])
+})
+
 test('computeNutritionAdherence calculates hit days and macro percentages', () => {
   const now = new Date('2026-12-21T12:00:00Z')
   const meals = [
@@ -119,6 +194,21 @@ test('suggestGoalProgress computes values from activities and weight logs', () =
 
   const custom = suggestGoalProgress({ goal_type: 'Özel', status: 'active' }, { activities, weightLogs, now })
   assert.equal(custom, null)
+})
+
+test('weight goal suggestions require two measurements since the goal began', () => {
+  const goal = { goal_type: 'Kilo verme', status: 'active', created_at: '2026-12-10T10:00:00Z' }
+  const before = [
+    { logged_at: '2026-12-01', weight_kg: 90 },
+    { logged_at: '2026-12-05', weight_kg: 85 },
+  ]
+  assert.equal(suggestGoalProgress(goal, { weightLogs: before }), null)
+  assert.equal(suggestGoalProgress(goal, { weightLogs: [...before, { logged_at: '2026-12-12', weight_kg: 84 }] }), null)
+  const result = suggestGoalProgress(goal, { weightLogs: [...before,
+    { logged_at: '2026-12-12', weight_kg: 84 },
+    { logged_at: '2026-12-19', weight_kg: 83 },
+  ] })
+  assert.equal(result.value, 1)
 })
 
 test('wall-clock timer helpers compute exact elapsed and remaining seconds across background sleep', () => {
